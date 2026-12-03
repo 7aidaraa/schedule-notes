@@ -24,7 +24,7 @@
   TU.fileAction = async (k) => {
     try {
       if (k === 'new') return confirmReplace('مدرسة جديدة', 'تبدأ مشروعًا فارغًا.', () => { U.replaceModel(TTM.emptySchool()); U.S.tab = 'school'; U.render(); U.toast('مشروع جديد: احفظ بعد التعبئة'); });
-      if (k === 'demo') return confirmReplace('مدرسة تجريبية', 'مدرسة بأسماء وهمية لتجربة المنصة.', () => { U.replaceModel(TTM.demoSchool()); U.S.tab = 'school'; U.render(); U.toast('حُمّلت المدرسة التجريبية (لم تُحفظ)'); });
+      if (k === 'demo') return confirmReplace('مدرسة تجريبية', 'مدرسة بأسماء وهمية لتجربة المنصة.', () => { U.replaceModel(TTM.demoSchool()); U.S.tab = 'home'; U.render(); U.toast('حُمّلت المدرسة التجريبية (لم تُحفظ)'); });
       if (k === 'xlsxBlank') return await TU.xlsx.exportData(true);
       if (k === 'xlsxOut') return await TU.xlsx.exportData(false);
       if (k === 'jsonOut') { U.download('مشروع_' + (U.S.m.school.name || 'مدرسة').replace(/[\\/:*?"<>|]/g, '') + '_' + U.stamp() + '.json', JSON.stringify(U.S.m), 'application/json'); return U.toast('نُزّل ملف المشروع ✓'); }
@@ -42,27 +42,20 @@
         return v.replaceChildren(U.card('مراجعة الاستيراد: ' + f.name,
           h('p', {}, model.subjects.length + ' مادة · ' + model.classes.length + ' فصل · ' + model.teachers.length + ' معلم · ' + Object.keys(model.assign).length + ' خانة توزيع · ' + model.rules.length + ' قيد'),
           U.msgs(val.err, notes.concat(val.warn).slice(0, 40)),
-          h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button' }, 'اعتماد (يستبدل المشروع)'), 'تأكيد', () => { model.school.times = model.school.times || []; U.replaceModel(model); U.S.tab = 'school'; U.render(); U.toast('اعتُمد الاستيراد (احفظ)'); }),
+          h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button' }, 'اعتماد (يستبدل المشروع)'), 'تأكيد', () => { model.school.times = model.school.times || []; U.replaceModel(model); U.S.tab = 'home'; U.render(); U.toast('اعتُمد الاستيراد (احفظ)'); }),
             h('button', { type: 'button', class: 'ghost', onclick: () => U.render() }, 'إلغاء'))));
       }
       if (k === 'flatIn') { if (!U.S.m.teachers.length || !U.S.m.classes.length) return U.toast('أدخل المعلمين والفصول أولًا (أو استوردها من Excel)'); return await TU.edit.importScreen(); }
-      if (k === 'notes') return notesScreen();
+      if (k === 'notes') return U.go('notes');
     } catch (e) { U.toast('تعذّر: ' + (e.message || e)); }
   };
 
   // ---------- من منصة الملاحظات (قراءة فقط، بكلمة المطور) ----------
-  function notesScreen() {
-    const f = { pass: '' }; const out = h('div');
-    const inp = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'كلمة المطور' });
-    U.$('view').replaceChildren(U.card('استيراد من منصة الملاحظات',
-      h('p', { class: 'lead' }, 'يقرأ المعلمين (القسم، المادتان، الفئة، مشرف الجناح) وقيود المعلمين والمواد والأدوار من منصة الملاحظات، ويضيف إلى المشروع ما ليس فيه. لا يكتب شيئًا في منصة الملاحظات، وكلمة السر لا تُحفظ.'),
-      h('div', { class: 'row' }, inp, h('button', { type: 'button', onclick: async (e) => { f.pass = inp.value; e.target.disabled = true; out.replaceChildren(h('p', { class: 'desc' }, 'يقرأ…')); try { out.replaceChildren(await notesPreview(f.pass)); } catch (err) { out.replaceChildren(U.msgs([String(err.message || err)])); } e.target.disabled = false; } }, 'اقرأ'),
-        h('button', { type: 'button', class: 'ghost', onclick: () => U.render() }, 'رجوع')), out));
-  }
   async function call(pass, action) {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pass, action }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'تعذّر الاتصال'); return j;
   }
+  TU.notesPreview = notesPreview;
   async function notesPreview(pass) {
     const lg = await call(pass, 'login'); if (lg.role !== 'admin') throw new Error('تحتاج كلمة المطور');
     const rs = await call(pass, 'rules');
@@ -92,6 +85,9 @@
   // ---------- البدء ----------
   const had = U.load();
   U.setDirty(false);
-  if (!had) U.S.tab = 'school';
+  if (!had) U.S.tab = 'home';
+  const want = decodeURIComponent(location.hash.slice(1)); if (want && U.TABS.some((t) => t.id === want)) U.S.tab = want;
+  U.$('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav'));
+  U.$('scrim').addEventListener('click', () => document.body.classList.remove('nav'));
   U.render();
 })();

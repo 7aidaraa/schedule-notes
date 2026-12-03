@@ -3,7 +3,7 @@
 (function () {
   const KEY = 'tt.school.v1';
   const U = window.TU = {};
-  U.S = { m: null, dirty: false, tab: 'school' };
+  U.S = { m: null, dirty: false, tab: 'home' };
 
   U.h = function h(tag, props, ...kids) {
     const el = document.createElement(tag);
@@ -94,18 +94,36 @@
   U.dayName = (d) => U.S.m.school.days[d] || ('يوم ' + (d + 1));
   U.ordinal = (p) => TTV.ordinals[p] || String(p + 1);
 
-  // ---------- التبويبات ----------
+  // ---------- القائمة الجانبية (مجموعات وأيقونات) ----------
   U.TABS = [];
   U.addTab = (id, title, render, badge) => U.TABS.push({ id, title, render, badge });
+  const GROUPS = [['', ['home']], ['البيانات', ['school', 'subjects', 'classes', 'teachers', 'budget']], ['البناء', ['rules', 'gen']],
+    ['النتيجة', ['tables', 'reports', 'out']], ['التواصل', ['notes']], ['المرجع', ['help']]];
+  const ICON = {
+    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', school: 'M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 11h.01M15 11h.01',
+    subjects: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7', classes: 'M3 4h18v12H3zM8 20h8M12 16v4',
+    teachers: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a5 5 0 0 0-4-5',
+    budget: 'M4 4h16v16H4zM4 10h16M10 4v16', rules: 'M4 6h10M4 12h16M4 18h7M17 4v4M14 18h6',
+    gen: 'M13 2L4 14h7l-1 8 9-12h-7z', tables: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
+    reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2', out: 'M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z',
+    notes: 'M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12zM8 11h8M8 14h5', help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.8-2.4 2.3-2.4 3.8M12 17h.01',
+  };
+  const svg = (id) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICON[id] || ICON.help); s.append(p); return s; };
+  U.go = (id) => { U.S.tab = id; document.body.classList.remove('nav'); U.render(); window.scrollTo(0, 0); };
+  const groupOf = (id) => (GROUPS.find((g) => g[1].includes(id)) || ['', []])[0];
   U.render = () => {
     const nav = U.$('tabs'); nav.replaceChildren();
-    for (const t of U.TABS) {
-      const b = h('button', { type: 'button', class: U.S.tab === t.id ? 'on' : '', onclick: () => { U.S.tab = t.id; U.render(); window.scrollTo(0, 0); } }, t.title);
-      const n = t.badge ? t.badge() : ''; if (n) b.append(h('span', { class: 'n' }, n));
-      nav.append(b);
-    }
+    const ordered = [];
+    for (const [g, ids] of GROUPS) { const ts = ids.map((id) => U.TABS.find((t) => t.id === id)).filter(Boolean); if (!ts.length) continue; if (g) nav.append(h('div', { class: 'grp' }, g)); for (const t of ts) { ordered.push(t); nav.append(btn(t)); } }
+    for (const t of U.TABS) if (!ordered.includes(t)) nav.append(btn(t));
     const tab = U.TABS.find((t) => t.id === U.S.tab) || U.TABS[0];
+    U.$('crumb').replaceChildren(groupOf(tab.id) || 'نَسَق', h('b', {}, tab.title));
     const v = U.$('view'); v.replaceChildren(); tab.render(v);
-    const s = U.S.m.school; U.$('schoolLine').textContent = [s.name, s.year].filter(Boolean).join(' · ') || 'لم تُدخل بيانات المدرسة بعد';
+    const s = U.S.m.school; U.$('schoolLine').textContent = [s.name, s.year].filter(Boolean).join(' · ') || 'منصة الجداول المدرسية';
   };
+  function btn(t) {
+    const b = h('button', { type: 'button', class: U.S.tab === t.id ? 'on' : '', onclick: () => U.go(t.id) }); b.append(svg(t.id), h('span', {}, t.title));
+    const n = t.badge ? t.badge() : ''; if (n) b.append(h('span', { class: 'n' }, n)); return b;
+  }
 })();

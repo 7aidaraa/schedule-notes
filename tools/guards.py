@@ -34,8 +34,8 @@ if r.returncode:
 # screen dropped it.
 if re.search(r'function sheetRow\b', read('web/app.js')):
     fails.append('⛔ sheetRow came back in web/app.js — removed 2026-10-14, nothing called it')
-if 'table.sr' in read('web/index.html'):
-    fails.append('⛔ the table.sr style came back in web/index.html — removed 2026-10-14 with sheetRow')
+if 'table.sr' in read('web/legacy.html'):
+    fails.append('⛔ the table.sr style came back in web/legacy.html — removed 2026-10-14 with sheetRow')
 # 2026-10-14 cleanup: the first Apps Script version (CLAUDE.md: «قديم غير مستعمل»).
 for old in ('Code.gs', 'Index.html'):
     if os.path.exists(os.path.join(ROOT, old)):

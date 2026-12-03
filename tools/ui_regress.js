@@ -140,7 +140,7 @@ const CASES = {
       page.on('pageerror', e => errors.push(String(e)));
       let why;
       try {
-        await page.goto('http://127.0.0.1:' + port + '/index.html');
+        await page.goto('http://127.0.0.1:' + port + '/legacy.html');
         await page.fill('#pass', 'x'); await page.click('#loginBtn');
         await page.waitForSelector('#coverView .sec');
         why = await run(page, calls);

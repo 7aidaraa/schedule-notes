@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>منصة الجداول المدرسية</title>
-<meta name="theme-color" content="#0b3a5a">
-<link rel="icon" href="../assets/icon.png">
+<title>نَسَق · مساحة الجدول</title>
+<meta name="theme-color" content="#0d2e2a">
+<link rel="icon" href="../assets/nasaq.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tt.css">
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><img src="../assets/icon.png" alt=""><div><b>منصة الجداول المدرسية</b><span id="schoolLine"></span></div></div>
+  <button id="menuBtn" type="button" aria-label="القائمة">☰</button>
+  <a class="brand" href="../"><img src="../assets/nasaq.svg" alt=""><div><b>نَسَق<i>.</i></b><span id="schoolLine"></span></div></a>
   <div class="acts">
     <span id="dirty" class="dirty hidden">تغييرات غير محفوظة</span>
     <button id="saveBtn" type="button">حفظ</button>
@@ -27,11 +28,16 @@
     <button type="button" data-file="jsonOut">تنزيل ملف المشروع (نسخة كاملة)</button>
     <button type="button" data-file="jsonIn">فتح ملف مشروع</button>
     <button type="button" data-file="notes">استيراد المعلمين والقيود من منصة الملاحظات</button>
-    <a href="../" class="menuLink">منصة ملاحظات المعلمين ←</a>
+    <hr>
+    <a href="../" class="menuLink">الصفحة الأولى (نموذج المعلمين)</a>
+    <a href="../legacy.html" class="menuLink">اللوحة السابقة</a>
   </div>
 </header>
-<nav id="tabs"></nav>
-<main id="view"></main>
+<div id="shell">
+  <aside id="side"><nav id="tabs"></nav></aside>
+  <main><div id="crumb"></div><div id="view"></div></main>
+</div>
+<div id="scrim"></div>
 <div id="toast" class="toast hidden"></div>
 <input type="file" id="pickXlsx" accept=".xlsx" class="hidden">
 <input type="file" id="pickJson" accept=".json,application/json" class="hidden">
@@ -39,12 +45,14 @@
 <script src="tt-vocab.js"></script>
 <script src="tt-model.js"></script>
 <script src="tt-ui.js"></script>
+<script src="tt-home.js"></script>
 <script src="tt-data.js"></script>
 <script src="tt-rules.js"></script>
 <script src="tt-gen.js"></script>
 <script src="tt-edit.js"></script>
 <script src="tt-view.js"></script>
 <script src="tt-out.js"></script>
+<script src="tt-notes.js"></script>
 <script src="tt-app.js"></script>
 </body>
 </html>

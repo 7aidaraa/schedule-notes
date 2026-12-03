@@ -1,10 +1,10 @@
 // اختبار متصفح لمنصة الجداول (web/timetable/): المدرسة التجريبية، التوليد السريع، التبديل والتراجع، الطباعة،
-// وذهاب البيانات وعودتها في Excel. يخدم web/ بخادم محلي. بلا playwright: يخرج 2 (تخطٍّ).
+// وذهاب البيانات وعودتها في Excel، و«ملاحظات المعلمين» والصفحة الأولى بخادم وهمي. يخدم web/ بخادم محلي. بلا playwright: يخرج 2 (تخطٍّ).
 // الاستعمال: node tools/tt_ui_test.js
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.log('tt_ui_test: skipped (no playwright)'); process.exit(2); }
 const WEB = path.join(__dirname, '..', 'web');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.gs': 'text/plain', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.gs': 'text/plain', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(WEB, p); if (!f.startsWith(WEB) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
@@ -22,7 +22,7 @@ srv.listen(0, async () => {
     await p.goto(URL0); await p.waitForSelector('#tabs button');
     await p.click('#fileBtn'); await p.click('[data-file=demo]');
     const tabs = await p.$$eval('#tabs button', (bs) => bs.length);
-    for (let i = 1; i <= tabs; i++) await p.click(`#tabs button:nth-child(${i})`);
+    for (let i = 0; i < tabs; i++) await p.click(`#tabs button >> nth=${i}`);
     ok('كل التبويبات تُرسم (' + tabs + ')', !errs.length, errs);
     await p.click('#saveBtn');
     ok('الحفظ في المتصفح', await p.evaluate(() => !!localStorage.getItem('tt.school.v1') && !TU.S.dirty));
@@ -71,6 +71,31 @@ srv.listen(0, async () => {
     await p.click('button:has-text("اعتماد")'); await p.click('button:has-text("تأكيد")');
     const after = await snap(); ok('ذهاب البيانات وعودتها في Excel', before === after, [before.slice(0, 200), after.slice(0, 200)]);
     ok('بلا أخطاء في الصفحة', !errs.length, errs);
+    // «ملاحظات المعلمين» بخادم وهمي: الدخول، الطلبات، «حوّل إلى قيد»، الحذف بضغطتين
+    const calls = [];
+    await p.route('**/functions/v1/api', async (r) => { const d = JSON.parse(r.request().postData()); calls.push(d.action);
+      if (d.action === 'login') return r.fulfill({ json: { role: 'admin', teachers: [] } });
+      if (d.action === 'list') return r.fulfill({ json: { rows: [{ id: 7, name: 'غير معروف', department: 'العربية', request: 'لا سابعة', reason: 'سبب', phone: '99998888', created_at: new Date().toISOString() }] } });
+      if (d.action === 'delete') return r.fulfill({ json: { ok: true } });
+      return r.fulfill({ status: 400, json: { error: 'x' } }); });
+    const nRules = await p.evaluate(() => TU.S.m.rules.length);
+    await p.click('#tabs button:has-text("ملاحظات المعلمين")'); await p.fill('#view input[type=password]', 'x'); await p.click('#view button:has-text("دخول")');
+    await p.waitForSelector('.note'); await p.click('.note button:has-text("حوّل إلى قيد")');
+    ok('«حوّل إلى قيد» يضيف قيدًا محليًا', await p.evaluate((n) => TU.S.m.rules.length === n + 1 && TU.S.tab === 'rules', nRules));
+    await p.click('#tabs button:has-text("ملاحظات المعلمين")'); await p.click('.note button:has-text("حذف الطلب")'); await p.click('.note button:has-text("تأكيد الحذف")');
+    await p.waitForFunction(() => !document.querySelector('.note'));
+    ok('حذف الطلب بضغطتين', calls.join() === 'login,list,delete', calls);
+    // الصفحة الأولى: نموذج المعلم يرسل طلبًا لكل بطاقة، والهاتف المعروف يُرسل keep_phone
+    const sub = [];
+    const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push(e.message));
+    await q.route('**/functions/v1/api', async (r) => { const d = JSON.parse(r.request().postData());
+      if (d.action === 'login') return r.fulfill({ json: { role: 'teacher', teachers: [{ name: 'أ ب ج', nick: 'أ ب', department: 'ق' }], phones: { 'أ ب ج': '1234' } } });
+      sub.push(d); return r.fulfill({ json: { ok: true } }); });
+    await q.goto(URL0.replace('timetable/', '')); await q.fill('#pass', 't'); await q.click('#loginBtn');
+    await q.selectOption('#dept', 'ق'); await q.selectOption('#name', 'أ ب ج'); await q.fill('.req', 'ط'); await q.fill('.why', 'س');
+    await q.click('#sendBtn'); await q.waitForFunction(() => /✓/.test(document.getElementById('sendMsg').textContent));
+    ok('الصفحة الأولى: إرسال طلب المعلم', sub.length === 1 && sub[0].keep_phone === true && sub[0].phone === '' && sub[0].name === 'أ ب ج', sub);
+    ok('بلا أخطاء بعد الملاحظات والصفحة الأولى', !errs.length, errs);
   } catch (e) { fails++; console.log('FAIL', e.message); }
   await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
   if (fails) { console.log('tt_ui_test: ' + fails + ' failed'); process.exit(1); }
