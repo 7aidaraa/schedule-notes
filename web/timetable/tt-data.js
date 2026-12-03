@@ -227,6 +227,7 @@
       h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['المعلم', 'المادة', 'الفعلي', 'النصاب', 'الفرق', 'فصوله'].map((x) => h('th', {}, x)))), lb))));
   }, () => { const m = M(); let n = 0; for (const c of m.classes) for (const s of m.subjects) if (TTM.num(c.periods[s.name]) && !m.assign[c.name + '|' + s.name]) n++; return n ? n + '؟' : ''; });
 
+  TU.distribute = (d) => distribute(d);
   // توزيع آلي للخانات الفارغة: لكل خانة أقل معلمي المادة حملا (ثم القسم)، دون تجاوز النصاب إن كُتب.
   function distribute(dept) {
     const m = M(); const loads = TTM.teacherLoads(m);

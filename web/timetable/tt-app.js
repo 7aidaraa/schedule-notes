@@ -85,7 +85,7 @@
   // ---------- البدء ----------
   const had = U.load();
   U.setDirty(false);
-  if (!had) U.S.tab = 'home';
+  if (!had) U.S.tab = 'wiz';
   const want = decodeURIComponent(location.hash.slice(1)); if (want && U.TABS.some((t) => t.id === want)) U.S.tab = want;
   U.$('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav'));
   U.$('scrim').addEventListener('click', () => document.body.classList.remove('nav'));

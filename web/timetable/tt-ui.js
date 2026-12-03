@@ -97,10 +97,10 @@
   // ---------- القائمة الجانبية (مجموعات وأيقونات) ----------
   U.TABS = [];
   U.addTab = (id, title, render, badge) => U.TABS.push({ id, title, render, badge });
-  const GROUPS = [['', ['home']], ['البيانات', ['school', 'subjects', 'classes', 'teachers', 'budget']], ['البناء', ['rules', 'gen']],
+  const GROUPS = [['', ['home', 'wiz']], ['البيانات', ['school', 'subjects', 'classes', 'teachers', 'budget']], ['البناء', ['rules', 'gen']],
     ['النتيجة', ['tables', 'reports', 'out']], ['التواصل', ['notes']], ['المرجع', ['help']]];
   const ICON = {
-    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', school: 'M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 11h.01M15 11h.01',
+    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', wiz: 'M5 4h4v4H5zM5 16h4v4H5zM15 10h4v4h-4zM9 6h3a2 2 0 0 1 2 2v2M9 18h3a2 2 0 0 0 2-2v-2', school: 'M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 11h.01M15 11h.01',
     subjects: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7', classes: 'M3 4h18v12H3zM8 20h8M12 16v4',
     teachers: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a5 5 0 0 0-4-5',
     budget: 'M4 4h16v16H4zM4 10h16M10 4v16', rules: 'M4 6h10M4 12h16M4 18h7M17 4v4M14 18h6',

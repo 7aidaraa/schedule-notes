@@ -1,0 +1,33 @@
+/* «خطوة بخطوة»: شريط الخطوات، ورأس الخطوة، والأزرار الكبيرة، والرقائق. */
+.wzbar { list-style:none; margin:0 0 14px; padding:0; display:flex; gap:4px; overflow-x:auto; counter-reset:none; }
+.wzbar li { flex:1 0 auto; display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:12px; background:#fff; border:1px solid var(--line); cursor:pointer; font-size:13px; white-space:nowrap; }
+.wzbar li i { font-style:normal; width:24px; height:24px; border-radius:8px; display:grid; place-items:center; background:var(--mint); color:var(--teal); font-weight:700; font-size:12px; }
+.wzbar li.ok i { background:var(--teal); color:#fff; }
+.wzbar li.on { border-color:var(--saffron); box-shadow:0 0 0 3px var(--saffron-soft); font-weight:700; }
+.wzhead { margin:4px 2px 12px; } .wzhead small { color:var(--mute); } .wzhead h1 { margin:0; font-size:26px; color:var(--ink); } .wzhead p { margin:2px 0 0; color:var(--mute); font-size:15px; }
+.wzfoot { position:sticky; bottom:0; z-index:5; background:linear-gradient(transparent, var(--sand) 30%); padding:18px 0 10px; }
+button.big { padding:12px 26px; font-size:17px; background:var(--saffron); color:#3a2500; }
+button.big:hover { background:#e8962a; }
+input.bigin { width:100%; font-size:20px; padding:12px 14px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; align-items:center; }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; background:#fff; color:var(--teal); border:1.5px solid var(--mint2); font-weight:700; font-size:14px; }
+button.chip:hover { background:var(--mint); }
+.chip.on { background:var(--teal); color:#fff; border-color:var(--teal); }
+.chip.bad { border-color:#f0c4bf; } .chip.on.bad { background:var(--err); border-color:var(--err); }
+.chip.okc { background:var(--ok-soft); color:var(--ok); border-color:var(--ok-soft); }
+.chip small { font-weight:400; opacity:.85; background:rgba(0,0,0,.07); border-radius:9px; padding:0 6px; }
+.chip .x { background:transparent; color:inherit; padding:0 4px; font-size:16px; line-height:1; }
+.chips.tabs { margin-bottom:12px; }
+.wzitem { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
+.wzitem > .row > input { font-weight:700; max-width:260px; }
+.wzbody textarea { width:100%; font:inherit; }
+table.t td.off { background:#f3f3f3; }
+select.need { border-color:var(--err); background:var(--err-soft); }
+table.wzgrid tfoot td { font-weight:700; background:#faf8f3; }
+.wzlist { margin:0; padding:0 18px; } .wzlist li { margin:4px 0; } .wzlist li button { margin-inline-start:8px; }
+.wzready { background:var(--ok-soft); color:var(--ok); border-radius:14px; padding:12px 14px; margin-bottom:12px; font-size:16px; }
+.wztiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin:8px 0; }
+.wztile { display:flex; flex-direction:column; align-items:flex-start; gap:4px; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:16px; text-align:right; box-shadow:var(--shadow); }
+.wztile:hover { background:var(--mint); border-color:var(--teal2); }
+.wztile b { font-size:17px; } .wztile small { color:var(--mute); font-weight:400; }
+@media (max-width:900px) { .wzbar li span { display:none; } .wzbar li.on span { display:inline; } .wzhead h1 { font-size:22px; } button.big { flex:1; } }

@@ -56,7 +56,8 @@
       at: new Date().toISOString(), seed: best.seed, label: kind === 'deep' ? 'عميق ' + minutes + ' د' : 'سريع', candidates: ok.map((r) => r.total), meetingLabels: best.meetingLabels, base: best.total };
     mm.log = [];
     job = null; U.change(); U.toast('وُلّد الجدول ✓ (احفظ)');
-    U.S.tab = 'tables'; U.render();
+    if (U.S.tab === 'wiz') { U.S.wiz = TU.wizard.STEPS.length - 1; U.save(); } else U.S.tab = 'tables';
+    U.render();
   }
   function cancel() { if (!job) return; for (const w of job.workers) w.terminate(); job = null; U.render(); U.toast('أُلغي التوليد'); }
 

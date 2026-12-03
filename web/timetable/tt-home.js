@@ -20,7 +20,8 @@
       h('h1', {}, s.name ? 'جدول ' + s.name : 'أهلًا بك في نَسَق'),
       h('p', {}, 'من البيانات إلى جدول مطبوع: أدخل المدرسة ومن يدرّس ماذا، وضع القيود، ثم ولّد الجدول وعدّله واطبعه. كل شيء يبقى في متصفحك، والحفظ بزر.'),
       h('div', { class: 'row' },
-        h('button', { type: 'button', onclick: () => U.go(steps[next < 0 ? 7 : next][0]) }, next < 0 ? 'افتح الجداول' : 'الخطوة التالية: ' + steps[next][1]),
+        h('button', { type: 'button', onclick: () => TU.wizard.open() }, r ? 'خطوة بخطوة' : (s.name ? 'أكمل خطوة بخطوة' : 'ابدأ خطوة بخطوة')),
+        next < 0 ? h('button', { type: 'button', class: 'ghost', onclick: () => U.go('tables') }, 'افتح الجداول') : null,
         m.teachers.length ? null : h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('demo') }, 'جرّب بمدرسة تجريبية'),
         h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('xlsxIn') }, 'استيراد من Excel'))));
     v.append(h('div', { class: 'steps' }, steps.map((x, i) => h('div', { class: 'step' + (x[3] ? ' done' : '') + (i === next ? ' now' : ''), onclick: () => U.go(x[0]) },

@@ -11,7 +11,8 @@
    login/submit, POST only (no feed).
 7. The timetable platform (web/timetable/): every file parses, tt-vocab.js is what tools/tt_vocab.js
    makes from the engine, tools/tt_test.js passes (model, generation, evaluation, swaps, round trip),
-   and tools/tt_ui_test.js (browser: demo, generation, swap and undo, print, Excel round trip).
+   tools/tt_ui_test.js (browser: demo, generation, swap and undo, print, Excel round trip).
+   and tools/tt_wiz_test.js (browser: the step-by-step wizard from an empty page to a generated timetable).
 """
 import os, re, shutil, subprocess, sys
 
@@ -92,6 +93,10 @@ if shutil.which('node'):
     print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('ok', 'FAIL', 'tt_ui_test'))))
     if r.returncode == 1:
         fails.append('tools/tt_ui_test.js failed (see above)')
+    r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'tt_wiz_test.js')], capture_output=True, text=True, env=env, timeout=600)
+    print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('ok', 'FAIL', 'tt_wiz_test'))))
+    if r.returncode == 1:
+        fails.append('tools/tt_wiz_test.js failed (see above)')
 
 if fails:
     print('\n'.join(fails))
