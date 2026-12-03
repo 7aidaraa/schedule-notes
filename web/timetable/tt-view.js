@@ -11,7 +11,7 @@
   function headRow(first) {
     const s = M().school; const P = TTM.num(s.periods, 7);
     return h('tr', {}, h('th', { style: 'width:80px' }, first), ...Array.from({ length: P }, (_, p) => h('th', { class: breakAfter(p) ? 'brk' : '' }, U.ordinal(p),
-      s.times && s.times[p] && s.times[p].from ? h('div', { style: 'font-weight:400;font-size:11px' }, s.times[p].from + '–' + (s.times[p].to || '')) : null)));
+      (() => { const T = TU.edit ? TU.edit.timesNow() : s.times; return T && T[p] && T[p].from ? h('div', { style: 'font-weight:400;font-size:11px' }, T[p].from + '–' + (T[p].to || '')) : null; })())));
   }
   // جدول فصل: الأيام × الحصص، والخانة مادة ومعلم. opt.edit: { sel, onCell }
   function classGrid(cls, opt = {}) {
@@ -66,59 +66,50 @@
   }
   TU.grids = { classGrid, teacherGrid, masterTeachers, masterClasses, short };
 
-  // ---------- التبديل ----------
-  let busy = false;
+  // ---------- التبديل (يُطبَّق ويُسجَّل في tt-edit.js) ----------
   async function applySwap(a, b) {
-    const m = M(); if (busy) return; busy = true;
+    const m = M();
     const chk = TTM.swapCheck(m.result.cells, a, b, m);
-    if (!chk.ok) { busy = false; U.toast('لا يصح: ' + chk.clashes.join('، ')); return; }
-    const cells = TTM.swapApply(m.result.cells, a, b);
-    U.toast('يقيس المحرك أثر التبديل…');
-    try {
-      const e = await TU.engine.evaluate(cells);
-      const before = m.result.total;
-      const desc = (x, pos) => (x ? short(x.s) + ' (' + U.teacherName(x.t) + ')' : 'فارغة') + ' ' + U.dayName(pos.d) + ' ح' + (pos.p + 1);
-      m.log = m.log || []; m.log.push({ at: new Date().toISOString(), c: a.c, a: { d: a.d, p: a.p }, b: { d: b.d, p: b.p }, text: desc(chk.A, a) + ' ⇄ ' + desc(chk.B, b), before, after: e.total });
-      Object.assign(m.result, { cells, total: e.total, breaks: e.breaks, soft: e.soft, summary: e.summary, records: e.records, fairness: e.fairness, load: e.load });
-      U.change(); U.toast('بُدّل ✓ الثمن ' + before + ' ← ' + e.total + ' (' + (e.total - before > 0 ? '+' : '') + (e.total - before) + ')');
-    } catch (err) { U.toast('تعذّر: ' + (err.message || err)); }
-    busy = false; U.S.sel = null; U.render();
+    if (!chk.ok) { U.toast('لا يصح: ' + chk.clashes.join('، ')); return; }
+    const desc = (x, pos) => (x ? short(x.s) + ' (' + U.teacherName(x.t) + ')' : 'فارغة') + ' ' + U.dayName(pos.d) + ' ح' + (pos.p + 1);
+    await TU.edit.apply(TTM.swapApply(m.result.cells, a, b), { c: a.c, a: { d: a.d, p: a.p }, b: { d: b.d, p: b.p }, text: 'تبديل: ' + desc(chk.A, a) + ' ⇄ ' + desc(chk.B, b) });
+    U.S.sel = null; U.render();
   }
-  async function undo() {
-    const m = M(); const last = (m.log || [])[m.log.length - 1]; if (!last || busy) return; busy = true;
-    const cells = TTM.swapApply(m.result.cells, { c: last.c, d: last.b.d, p: last.b.p }, { c: last.c, d: last.a.d, p: last.a.p });
-    try { const e = await TU.engine.evaluate(cells); Object.assign(m.result, { cells, total: e.total, breaks: e.breaks, soft: e.soft, summary: e.summary, records: e.records, fairness: e.fairness, load: e.load }); m.log.pop(); U.change(); U.toast('تُراجع ✓'); }
-    catch (err) { U.toast('تعذّر: ' + (err.message || err)); }
-    busy = false; U.render();
-  }
-
 
   U.addTab('tables', 'الجداول', (v) => {
     const m = M();
-    if (!m.result) { v.append(U.card('الجداول', h('p', {}, 'لا جدول بعد: ولّده من «التوليد».'))); return; }
-    const f = U.S.vf = U.S.vf || { mode: 'class', cls: m.classes[0] && m.classes[0].name, t: m.teachers[0] && m.teachers[0].id, edit: false };
+    if (!m.result) { v.append(U.card('الجداول', h('p', {}, 'لا جدول بعد: ولّده من «التوليد»، أو استورد جدولًا جاهزًا من «ملف ▾».'))); return; }
+    const f = U.S.vf = U.S.vf || { mode: 'class', cls: m.classes[0] && m.classes[0].name, t: m.teachers[0] && m.teachers[0].id, ed: '' };
+    if (!m.classes.some((c) => c.name === f.cls)) f.cls = m.classes[0] && m.classes[0].name;
+    const reset = () => { U.S.sel = null; U.S.cellEd = null; U.render(); };
     const modes = [['class', 'جدول فصل'], ['teacher', 'جدول معلم'], ['mt', 'الشامل للمعلمين'], ['mc', 'الشامل للفصول']];
-    const bar = h('div', { class: 'row' }, U.select(f, 'mode', modes, { blank: false, onchange: () => { U.S.sel = null; U.render(); } }));
-    if (f.mode === 'class') bar.append(U.select(f, 'cls', m.classes.map((c) => c.name), { blank: false, onchange: () => { U.S.sel = null; U.render(); } }),
-      h('label', { style: 'display:flex;gap:6px;align-items:center;margin:0' }, U.check(f, 'edit', { onchange: () => { U.S.sel = null; U.render(); } }), 'وضع التبديل'));
+    const bar = h('div', { class: 'row' }, U.select(f, 'mode', modes, { blank: false, onchange: reset }));
+    if (f.mode === 'class') bar.append(U.select(f, 'cls', m.classes.map((c) => c.name), { blank: false, onchange: reset }),
+      U.select(f, 'ed', [['', 'عرض'], ['swap', 'تبديل حصتين'], ['cell', 'تعديل الخانة']], { blank: false, onchange: reset }));
     if (f.mode === 'teacher') bar.append(U.select(f, 't', m.teachers.map((t) => [t.id, t.short + ' — ' + t.dept]), { blank: false, onchange: () => U.render() }));
+    // بحث المعلم: اسم الشهرة أو الاسم أو القسم ← جدوله
+    const q = h('input', { placeholder: 'بحث معلم…', list: U.datalist('ttTeachers', m.teachers.map((t) => t.short)), style: 'max-width:180px' });
+    q.addEventListener('change', () => { const x = q.value.trim(); const t = m.teachers.find((t) => t.short === x) || m.teachers.find((t) => (t.short + ' ' + t.name + ' ' + t.dept).includes(x)); if (t) { f.mode = 'teacher'; f.t = t.id; reset(); } else U.toast('لا معلم بهذا الاسم'); });
+    bar.append(q);
     let body;
     if (f.mode === 'class') {
-      const sel = U.S.sel;
-      const edit = f.edit ? {
-        mark: (d, p) => { if (!sel) return ''; if (sel.d === d && sel.p === p) return 'sel'; return TTM.swapCheck(m.result.cells, { c: f.cls, d: sel.d, p: sel.p }, { c: f.cls, d, p }, m).ok ? 'can' : 'no'; },
-        onCell: (d, p) => { if (!sel) { U.S.sel = { d, p }; U.render(); } else if (sel.d === d && sel.p === p) { U.S.sel = null; U.render(); } else applySwap({ c: f.cls, d: sel.d, p: sel.p }, { c: f.cls, d, p }); },
-      } : null;
-      body = h('div', {}, f.edit ? h('p', { class: 'desc' }, sel ? 'اختر الخانة التي تُبدَّل بها: الخضراء ممكنة، والحمراء فيها تعارض معلم.' : 'اضغط حصة لتبديلها بحصة أخرى في الفصل نفسه، أو بخانة فارغة.') : null,
-        h('div', { class: 'scroll' }, classGrid(f.cls, { edit })));
+      const sel = U.S.sel; let edit = null, hint = null;
+      if (f.ed === 'swap') {
+        edit = { mark: (d, p) => { if (!sel) return ''; if (sel.d === d && sel.p === p) return 'sel'; return TTM.swapCheck(m.result.cells, { c: f.cls, d: sel.d, p: sel.p }, { c: f.cls, d, p }, m).ok ? 'can' : 'no'; },
+          onCell: (d, p) => { if (!sel) { U.S.sel = { d, p }; U.render(); } else if (sel.d === d && sel.p === p) { U.S.sel = null; U.render(); } else applySwap({ c: f.cls, d: sel.d, p: sel.p }, { c: f.cls, d, p }); } };
+        hint = sel ? 'اختر الخانة التي تُبدَّل بها: الخضراء ممكنة، والحمراء فيها تعارض معلم.' : 'اضغط حصة لتبديلها بحصة أخرى في الفصل نفسه، أو بخانة فارغة.';
+      } else if (f.ed === 'cell') {
+        const ce = U.S.cellEd;
+        edit = { mark: (d, p) => (ce && ce.c === f.cls && ce.d === d && ce.p === p ? 'sel' : ''), onCell: (d, p) => { U.S.cellEd = { c: f.cls, d, p }; U.render(); } };
+        hint = 'اضغط خانة لتغيير معلمها أو مادتها، أو تفريغها، أو إضافة حصة في خانة فارغة.';
+      }
+      body = h('div', {}, hint ? h('p', { class: 'desc' }, hint) : null, h('div', { class: 'scroll' }, classGrid(f.cls, { edit })));
     } else if (f.mode === 'teacher') body = h('div', { class: 'scroll' }, teacherGrid(f.t));
     else body = h('div', { class: 'scroll', style: 'max-height:75vh' }, f.mode === 'mt' ? masterTeachers() : masterClasses());
-    v.append(U.card('الجداول', bar, h('p', { class: 'desc' }, 'الثمن الحالي: ' + m.result.total + ((m.log || []).length ? ' · بعد ' + m.log.length + ' تبديل (الثمن عند التوليد ' + m.result.base + ')' : '')), body));
-    if ((m.log || []).length) {
-      const rows = m.log.map((x) => h('tr', {}, h('td', {}, new Date(x.at).toLocaleString('ar-KW-u-nu-latn')), h('td', {}, x.c), h('td', {}, x.text), h('td', {}, x.before), h('td', {}, x.after)));
-      const tbl = h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['الوقت', 'الفصل', 'التبديل', 'الثمن قبل', 'بعد'].map((x) => h('th', {}, x)))), h('tbody', {}, rows));
-      v.append(U.card('سجل التبديلات', h('div', { class: 'scroll' }, tbl), h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: undo }, 'تراجع عن آخر تبديل'))));
-    }
+    const n = (m.log || []).length;
+    v.append(U.card('الجداول', bar, h('p', { class: 'desc' }, 'الثمن الحالي: ' + m.result.total + ' · ' + m.result.placed + ' حصة' + (n ? ' · بعد ' + n + ' تعديل (الثمن عند التوليد ' + m.result.base + ')' : '')), body));
+    const ce = U.S.cellEd; if (f.mode === 'class' && f.ed === 'cell' && ce && ce.c === f.cls) v.append(TU.edit.cellEditor(ce.c, ce.d, ce.p));
+    const lg = TU.edit.logCard(); if (lg) v.append(lg);
   });
 
   // ---------- التقارير ----------

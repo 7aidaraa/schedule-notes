@@ -28,7 +28,7 @@
   function emptySchool() {
     return {
       version: 1,
-      school: { name: '', ministry: '', area: '', year: '', days: V.weekDays.slice(), periods: 7, break1: 3, break2: 5, minutes: 45, times: [] },
+      school: { name: '', ministry: '', area: '', year: '', days: V.weekDays.slice(), periods: 7, break1: 3, break2: 5, minutes: 45, times: [], timings: [] },
       depts: [], subjects: [], classes: [], teachers: [], assign: {}, rules: [], params: {}, settings: {}, result: null, log: [],
     };
   }
@@ -239,6 +239,8 @@
         if (k === 'اسم المدرسة') m.school.name = v; else if (k === 'الوزارة') m.school.ministry = v; else if (k === 'المنطقة') m.school.area = v; else if (k === 'العام الدراسي') m.school.year = v;
         else if (k === 'أيام الدوام' && v) m.school.days = v.split(/[،,]\s*/).map(clean).filter(Boolean); }
     } else notes.push('لا ورقة «الإعدادات»: أُخذ الافتراضي');
+    const tsp = get('الأوقات الخاصة'); if (tsp) for (const r of tsp.slice(1)) { const n = clean(r[0]), p = num(r[1]) - 1; if (!n || p < 0 || p > 11) continue;
+      let t = m.school.timings.find((x) => x.name === n); if (!t) m.school.timings.push(t = { name: n, times: [] }); t.times[p] = { from: clean(r[2]), to: clean(r[3]) }; }
     const tm = get('أوقات الحصص'); if (tm) for (const r of tm.slice(1)) { const p = num(r[0]) - 1; if (p >= 0 && p < 12) m.school.times[p] = { from: clean(r[1]), to: clean(r[2]) }; }
     // المواد: عناوين ورقة «المواد» (حصص كل فصل)، وأقسامها من «_SubjectMap» أو «المواد والأقسام»
     const per = get('المواد');

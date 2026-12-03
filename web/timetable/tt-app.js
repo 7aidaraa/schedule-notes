@@ -45,6 +45,7 @@
           h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button' }, 'اعتماد (يستبدل المشروع)'), 'تأكيد', () => { model.school.times = model.school.times || []; U.replaceModel(model); U.S.tab = 'school'; U.render(); U.toast('اعتُمد الاستيراد (احفظ)'); }),
             h('button', { type: 'button', class: 'ghost', onclick: () => U.render() }, 'إلغاء'))));
       }
+      if (k === 'flatIn') { if (!U.S.m.teachers.length || !U.S.m.classes.length) return U.toast('أدخل المعلمين والفصول أولًا (أو استوردها من Excel)'); return await TU.edit.importScreen(); }
       if (k === 'notes') return notesScreen();
     } catch (e) { U.toast('تعذّر: ' + (e.message || e)); }
   };

@@ -30,21 +30,41 @@ srv.listen(0, async () => {
     await p.waitForFunction(() => TU.S.m.result, null, { timeout: 180000 });
     const r = await p.evaluate(() => ({ placed: TU.S.m.result.placed, need: Object.values(TTM.teacherLoads(TU.S.m)).reduce((a, x) => a + x, 0), tab: TU.S.tab }));
     ok('التوليد السريع يضع كل الحصص', r.placed === r.need && r.tab === 'tables', r);
-    await p.check('label:has-text("وضع التبديل") input');
+    await p.selectOption('#view select >> nth=2', 'swap');
     await p.click('table.tt tbody tr:nth-child(1) td:nth-child(2)');
     const can = await p.$('table.tt td.can'); ok('خانة ممكنة للتبديل', !!can);
     const base = await p.evaluate(() => TU.S.m.result.total);
     if (can) { await can.click(); await p.waitForFunction(() => (TU.S.m.log || []).length === 1, null, { timeout: 60000 }); }
     const sw = await p.evaluate(() => TU.S.m.log[0]); ok('التبديل يقيس الثمن بالمحرك', sw && sw.before === base && typeof sw.after === 'number', sw);
-    await p.click('button:has-text("تراجع عن آخر تبديل")'); await p.waitForFunction(() => TU.S.m.log.length === 0, null, { timeout: 60000 });
+    await p.click('button:has-text("تراجع عن آخر تعديل")'); await p.waitForFunction(() => TU.S.m.log.length === 0, null, { timeout: 60000 });
     ok('التراجع يعيد الثمن', await p.evaluate((b0) => TU.S.m.result.total === b0, base));
+    // تعديل الخانة: تفريغ ثم تراجع
+    await p.selectOption('#view select >> nth=2', 'cell');
+    await p.click('table.tt tbody tr:nth-child(2) td:nth-child(3)');
+    await p.click('button:has-text("تفريغ الخانة")'); await p.click('button:has-text("تأكيد التفريغ")');
+    await p.waitForFunction(() => (TU.S.m.log || []).length === 1, null, { timeout: 60000 });
+    const cl = await p.evaluate(() => ({ placed: TU.S.m.result.placed, text: TU.S.m.log[0].text }));
+    ok('تفريغ الخانة ينقص حصة ويُسجَّل', cl.placed === r.need - 1, cl);
+    await p.click('table.tt tbody tr:nth-child(2) td:nth-child(3)');
+    const opt = await p.$('.opts button:not([disabled])'); ok('خيارات الخانة الفارغة', !!opt);
+    if (opt) { await opt.click(); await p.waitForFunction(() => TU.S.m.log.length === 2, null, { timeout: 60000 }); }
+    ok('إضافة حصة في خانة فارغة', await p.evaluate((n) => TU.S.m.result.placed === n, r.need));
+    for (let i = 0; i < 2; i++) { await p.click('button:has-text("تراجع عن آخر تعديل")'); await p.waitForFunction((k) => TU.S.m.log.length === k, 1 - i, { timeout: 60000 }); }
+    ok('التراجع المتعدد يعيد الثمن', await p.evaluate((b0) => TU.S.m.result.total === b0, base));
+    // استيراد جدول جاهز: CSV «تصدير_الجدول» من المنصة نفسها
+    const csv = await p.evaluate(() => { const r0 = TU.S.m.result; const rows = [['الصف', 'اليوم', 'الحصة', 'المادة', 'الاسم', 'النوع']];
+      for (const x of r0.cells) rows.push(x.k === 'L' ? [x.c, TU.dayName(x.d), x.p + 1, x.s, TU.teacherName(x.t), 'حصة'] : ['', TU.dayName(x.d), x.p + 1, TU.meetLabel(x.m), TU.teacherName(x.t), 'اجتماع']);
+      const res = TU.parseFlat(TU.csvRows(rows.map((r) => r.join(',')).join('\r\n'))); return { n: res.cells.length, all: r0.cells.length, notes: res.notes }; });
+    ok('قراءة «تصدير_الجدول» كاملة', csv.n === csv.all && !csv.notes.length, csv);
     await p.evaluate(() => { window.print = () => {}; TU.printPages('teacher', ''); });
     ok('طباعة صفحة لكل معلم', await p.evaluate(() => document.querySelectorAll('#printArea .pg').length === TU.S.m.teachers.length));
     await p.click('#tabs button:has-text("الطباعة")');
     const dl = async (label) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click(`#view button:has-text("${label}")`)]); const f = path.join(tmp, label.replace(/\W+/g, '') + Math.random().toString(36).slice(2)); await d.saveAs(f); return f; };
     const xo = await dl('Excel: كل الجداول'); ok('Excel الجداول', fs.statSync(xo).size > 5000);
+    await p.click('button:has-text("+ أوقات خاصة")');
+    ok('إضافة أوقات خاصة', await p.evaluate(() => TU.S.m.school.timings.length === 1));
     const xd = await dl('تنزيل البيانات Excel');
-    const snap = () => p.evaluate(() => JSON.stringify({ s: TU.S.m.subjects, c: TU.S.m.classes, t: TU.S.m.teachers.map((t) => [t.name, t.short, t.dept, t.subject, t.category]), a: Object.keys(TU.S.m.assign).length, r: TU.S.m.rules, sc: TU.S.m.school }));
+    const snap = () => p.evaluate(() => JSON.stringify({ tm: TU.S.m.school.timings.map((t) => t.name), s: TU.S.m.subjects, c: TU.S.m.classes, t: TU.S.m.teachers.map((t) => [t.name, t.short, t.dept, t.subject, t.category]), a: Object.keys(TU.S.m.assign).length, r: TU.S.m.rules, sc: TU.S.m.school }));
     const before = await snap();
     await p.click('#fileBtn'); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-file=xlsxIn]')]); await fc.setFiles(xd);
     await p.waitForSelector('text=مراجعة الاستيراد', { timeout: 60000 });

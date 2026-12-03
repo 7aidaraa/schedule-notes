@@ -98,3 +98,6 @@ table.master td.meet { background:var(--gold-soft); }
   * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 @media (max-width:640px) { main { padding:10px 6px 60px; } .card { padding:10px; } table.tt { font-size:11px; } table.tt td { height:44px; } }
+.opts { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.opts button { font-weight:400; }
+.opts button.on { background:var(--gold, #c9962e); color:#fff; }

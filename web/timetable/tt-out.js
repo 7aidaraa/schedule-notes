@@ -35,6 +35,7 @@
       ['المدرسة', [['البند', 'القيمة'], ['اسم المدرسة', s.name], ['الوزارة', s.ministry], ['المنطقة', s.area], ['العام الدراسي', s.year], ['أيام الدوام', (s.days || []).join('، ')]]],
       ['الإعدادات', vals('الإعدادات'), { head: false, freeze: 0 }],
       ['أوقات الحصص', [['الحصة', 'من', 'إلى'], ...Array.from({ length: TTM.num(s.periods, 7) }, (_, p) => [String(p + 1), (s.times[p] || {}).from || '', (s.times[p] || {}).to || ''])]],
+      ['الأوقات الخاصة', [['الاسم', 'الحصة', 'من', 'إلى'], ...[].concat(...(s.timings || []).map((t) => (t.times || []).map((x, p) => [t.name, String(p + 1), (x || {}).from || '', (x || {}).to || ''])))]],
       ['المواد والأقسام', [['المادة', 'القسم', 'سعة المختبر/الملعب (فصول معًا)', 'تفضّل الحصة الأخيرة؟'], ...m.subjects.map((x) => [x.name, x.dept, x.lab ? String(x.lab) : '', x.tail ? TTV.yes : TTV.no])]],
       ['الفصول', [['اسم الفصل', 'الصف', 'المسار', 'عدد الطلاب'], ...m.classes.map((c) => [c.name, c.grade, c.track || '', String(TTM.num(c.students, 25))])]],
       ['المواد', vals('المواد')],
@@ -98,7 +99,7 @@
     const flat = [['الصف', 'اليوم', 'الحصة', 'المادة', 'الاسم', 'النوع']];
     for (const x of r.cells.slice().sort((a, b) => (a.c || '').localeCompare(b.c || '', 'ar') || a.d - b.d || a.p - b.p))
       flat.push(x.k === 'L' ? [x.c, U.dayName(x.d), x.p + 1, x.s, tn(x.t), 'حصة'] : ['', U.dayName(x.d), x.p + 1, TU.meetLabel(x.m), tn(x.t), 'اجتماع']);
-    const swaps = [['التاريخ', 'الفصل', 'التبديل', 'الثمن قبل', 'الثمن بعد'], ...(m.log || []).map((x) => [new Date(x.at).toLocaleString('ar-KW-u-nu-latn'), x.c, x.text, x.before, x.after])];
+    const swaps = [['التاريخ', 'الفصل', 'التعديل', 'الثمن قبل', 'الثمن بعد'], ...(m.log || []).map((x) => [new Date(x.at).toLocaleString('ar-KW-u-nu-latn'), x.c, x.text, x.before, x.after])];
     const breaks = [['النوع', 'المعلم/القسم', 'الموضع', 'الوزن'], ...(r.records || []).map((x) => [x.label, x.t ? tn(x.t) : (x.who || ''), x.where || '', x.weight])];
     return { teachers, classes, indiv, load, flat, swaps, breaks, headN: head.length };
   }
@@ -114,7 +115,7 @@
     deco(sheet(wb, 'جداول المعلّمين الفرديّة', o.indiv, { head: false, freeze: 0, widths: [12].concat(Array(P).fill(18)) }), 'المعلم:');
     sheet(wb, 'حمل المعلمين', o.load);
     sheet(wb, 'تصدير_الجدول', o.flat);
-    sheet(wb, 'سجل التبديلات', o.swaps);
+    sheet(wb, 'سجل التعديلات', o.swaps);
     sheet(wb, 'تقرير الكسور', o.breaks);
     await save(wb, 'الجداول_' + fileBase() + '_' + U.stamp() + '.xlsx'); U.toast('نُزّلت الجداول ✓');
   }
@@ -128,7 +129,7 @@
   function pageHead(title, sub) {
     const s = M().school;
     return h('div', { class: 'ph' }, h('div', { class: 'side' }, [s.ministry, s.area, s.name].filter(Boolean).map((x) => h('div', {}, x))),
-      h('h1', {}, title, sub ? h('div', { style: 'font-size:13px;font-weight:400' }, sub) : null), h('div', { class: 'side', style: 'text-align:left' }, s.year || ''));
+      h('h1', {}, title, sub ? h('div', { style: 'font-size:13px;font-weight:400' }, sub) : null), h('div', { class: 'side', style: 'text-align:left' }, s.year || '', (() => { const i = U.S.timing; return i !== '' && i != null && s.timings && s.timings[i] ? h('div', {}, s.timings[i].name) : null; })()));
   }
   function printPages(kind, which) {
     const m = M(); const pages = [];
@@ -141,7 +142,7 @@
     setTimeout(() => window.print(), 50);
   }
   TU.printPages = printPages;
-  TU.xlsx = { exportData, importXlsx, exportOutputs };
+  TU.xlsx = { exportData, importXlsx, exportOutputs, lib, cellText };
 
   U.addTab('out', 'الطباعة والتصدير', (v) => {
     const m = M(), r = m.result;
@@ -152,10 +153,11 @@
         h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => printPages('class', f.cls) }, 'جداول الفصول'), U.select(f, 'cls', m.classes.map((c) => c.name), { blank: 'كل الفصول' })),
         h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => printPages('teacher', f.t) }, 'جداول المعلمين'), U.select(f, 't', m.teachers.map((t) => [t.id, t.short]), { blank: 'كل المعلمين' })),
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => printPages('mt') }, 'الشامل للمعلمين'), h('button', { type: 'button', class: 'ghost', onclick: () => printPages('mc') }, 'الشامل للفصول'))));
+      v.append(TU.edit.timingsCard());
       v.append(U.card('التصدير', h('div', { class: 'row' },
         h('button', { type: 'button', onclick: () => exportOutputs().catch((e) => U.toast(e.message)) }, 'Excel: كل الجداول'),
         h('button', { type: 'button', class: 'ghost', onclick: exportCsv }, 'CSV: تصدير_الجدول')),
-        h('p', { class: 'desc' }, 'ملف Excel بأوراق الشيت: جدول المعلّمين، جدول الصفوف، جداول المعلّمين الفرديّة، حمل المعلمين، تصدير_الجدول، سجل التبديلات، تقرير الكسور.')));
+        h('p', { class: 'desc' }, 'ملف Excel بأوراق الشيت: جدول المعلّمين، جدول الصفوف، جداول المعلّمين الفرديّة، حمل المعلمين، تصدير_الجدول، سجل التعديلات، تقرير الكسور.')));
     }
     v.append(U.card('البيانات', h('div', { class: 'row' },
       h('button', { type: 'button', class: 'ghost', onclick: () => exportData(false).catch((e) => U.toast(e.message)) }, 'تنزيل البيانات Excel'),
