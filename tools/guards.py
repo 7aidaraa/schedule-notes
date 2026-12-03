@@ -9,6 +9,9 @@
 5. Browser regressions (tools/ui_regress.js, mocked API), when playwright is available.
 6. The Edge Function (tools/api_test.js): parses, constant-time passwords, teacher only reaches
    login/submit, POST only (no feed).
+7. The timetable platform (web/timetable/): every file parses, tt-vocab.js is what tools/tt_vocab.js
+   makes from the engine, tools/tt_test.js passes (model, generation, evaluation, swaps, round trip),
+   and tools/tt_ui_test.js (browser: demo, generation, swap and undo, print, Excel round trip).
 """
 import os, re, shutil, subprocess, sys
 
@@ -68,6 +71,27 @@ if shutil.which('node'):
     print(r.stdout.strip())
     if r.returncode == 1:
         fails.append('tools/api_test.js failed (see above)')
+
+# 7. The timetable platform
+if shutil.which('node'):
+    tt = os.path.join(ROOT, 'web', 'timetable')
+    for js in sorted(os.listdir(tt)):
+        if js.endswith('.js'):
+            r = subprocess.run(['node', '--check', os.path.join(tt, js)], capture_output=True, text=True)
+            if r.returncode:
+                fails.append('web/timetable/' + js + ' does not parse: ' + r.stderr.strip()[:300])
+    r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'tt_vocab.js'), '--check'], capture_output=True, text=True)
+    if r.returncode:
+        fails.append('web/timetable/tt-vocab.js is stale: run node tools/tt_vocab.js (' + (r.stdout + r.stderr).strip()[:200] + ')')
+    r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'tt_test.js')], capture_output=True, text=True, timeout=600)
+    print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('ok', 'FAIL', 'tt_test'))))
+    if r.returncode:
+        fails.append('tools/tt_test.js failed (see above)')
+    env = dict(os.environ); env.setdefault('NODE_PATH', '/opt/node-tools/node_modules')
+    r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'tt_ui_test.js')], capture_output=True, text=True, env=env, timeout=600)
+    print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('ok', 'FAIL', 'tt_ui_test'))))
+    if r.returncode == 1:
+        fails.append('tools/tt_ui_test.js failed (see above)')
 
 if fails:
     print('\n'.join(fails))

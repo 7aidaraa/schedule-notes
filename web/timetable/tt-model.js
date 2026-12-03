@@ -239,6 +239,7 @@
         if (k === 'اسم المدرسة') m.school.name = v; else if (k === 'الوزارة') m.school.ministry = v; else if (k === 'المنطقة') m.school.area = v; else if (k === 'العام الدراسي') m.school.year = v;
         else if (k === 'أيام الدوام' && v) m.school.days = v.split(/[،,]\s*/).map(clean).filter(Boolean); }
     } else notes.push('لا ورقة «الإعدادات»: أُخذ الافتراضي');
+    const tm = get('أوقات الحصص'); if (tm) for (const r of tm.slice(1)) { const p = num(r[0]) - 1; if (p >= 0 && p < 12) m.school.times[p] = { from: clean(r[1]), to: clean(r[2]) }; }
     // المواد: عناوين ورقة «المواد» (حصص كل فصل)، وأقسامها من «_SubjectMap» أو «المواد والأقسام»
     const per = get('المواد');
     if (!per) throw new Error('لا ورقة «المواد» في الملف');
@@ -258,7 +259,7 @@
       if (used.has(short)) short = name; used.add(short);
       m.teachers.push({ id: 't' + (m.teachers.length + 1), name, short, subject: clean(r[col('المادة')]), subject2: clean(r[col('مادة ثانية')]), dept: clean(r[col('القسم')]),
         category: clean(r[col('الفئة')]) || V.categories[V.categories.length - 1], wing: (clean(r[col('الجناح')]) === NONE ? '' : clean(r[col('الجناح')])),
-        wingSup: clean(r[col('مشرف جناح؟')]) === V.yes, email: clean(r[col('البريد الإلكتروني')]), notes: clean(r[col('ملاحظات')]) });
+        wingSup: clean(r[col('مشرف جناح؟')]) === V.yes, email: clean(r[col('البريد الإلكتروني')]), notes: clean(r[col('ملاحظات')]), quota: col('النصاب الأسبوعي') >= 0 && num(r[col('النصاب الأسبوعي')]) ? num(r[col('النصاب الأسبوعي')]) : '' });
     }
     for (const [n] of subjCols) {
       let d = deptOfSubj[n]; if (!d) { const t = m.teachers.find((x) => x.subject === n); d = t ? t.dept : n; }

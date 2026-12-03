@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة الجداول المدرسية</title>
+<meta name="theme-color" content="#0b3a5a">
+<link rel="icon" href="../assets/icon.png">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tt.css">
+</head>
+<body>
+<header id="bar">
+  <div class="brand"><img src="../assets/icon.png" alt=""><div><b>منصة الجداول المدرسية</b><span id="schoolLine"></span></div></div>
+  <div class="acts">
+    <span id="dirty" class="dirty hidden">تغييرات غير محفوظة</span>
+    <button id="saveBtn" type="button">حفظ</button>
+    <button id="fileBtn" type="button" class="ghost">ملف ▾</button>
+  </div>
+  <div id="fileMenu" class="menu hidden">
+    <button type="button" data-file="new">مدرسة جديدة فارغة</button>
+    <button type="button" data-file="demo">مدرسة تجريبية للتجربة</button>
+    <button type="button" data-file="xlsxIn">استيراد من Excel (قالب المنصة أو ملف «نظام الجدول المدرسي»)</button>
+    <button type="button" data-file="xlsxOut">تنزيل البيانات Excel</button>
+    <button type="button" data-file="xlsxBlank">تنزيل قالب Excel فارغ</button>
+    <button type="button" data-file="jsonOut">تنزيل ملف المشروع (نسخة كاملة)</button>
+    <button type="button" data-file="jsonIn">فتح ملف مشروع</button>
+    <button type="button" data-file="notes">استيراد المعلمين والقيود من منصة الملاحظات</button>
+    <a href="../" class="menuLink">منصة ملاحظات المعلمين ←</a>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+<div id="toast" class="toast hidden"></div>
+<input type="file" id="pickXlsx" accept=".xlsx" class="hidden">
+<input type="file" id="pickJson" accept=".json,application/json" class="hidden">
+<div id="printArea"></div>
+<script src="tt-vocab.js"></script>
+<script src="tt-model.js"></script>
+<script src="tt-ui.js"></script>
+<script src="tt-data.js"></script>
+<script src="tt-rules.js"></script>
+<script src="tt-gen.js"></script>
+<script src="tt-view.js"></script>
+<script src="tt-out.js"></script>
+<script src="tt-app.js"></script>
+</body>
+</html>

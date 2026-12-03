@@ -10,7 +10,7 @@ const fake = require(path.join(V, 'fakesheet.js'));
 const gas = core.GAS_FILES.map((f) => fs.readFileSync(path.join(V, 'gas', f), 'utf8'));
 const E = core.engineWith(core.loaderFromSource(core.joinGas(gas)), fake.makeSpreadsheetAppFrom({ sheets: {} }));
 const C = E.R('CONSTANTS'); const CS = C.CONSTRAINTS_SHEET;
-const items = []; (function walk(x) { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.t && x.d) items.push({ t: x.t, d: x.d, n: x.n || '' }); Object.values(x).forEach(walk); } })(E.R('GLOSSARY'));
+const items = []; (function walk(x) { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.t && x.d) items.push(Object.assign({ t: x.t, d: x.d, n: x.n || '' }, Array.isArray(x.brk) ? { brk: x.brk } : {})); Object.values(x).forEach(walk); } })(E.R('GLOSSARY'));
 const descOf = (name) => { const it = items.find((i) => i.t === name) || items.find((i) => i.t.includes(name)); return it ? it.d : ''; };
 const tpl = JSON.parse(fs.readFileSync(path.join(__dirname, 'tt_template_rows.json'), 'utf8'));
 const out = {
@@ -24,5 +24,7 @@ const out = {
 };
 const js = '// مولَّد بـ tools/tt_vocab.js من المحرك؛ لا يُعدَّل باليد.\n(function (root) { const V = ' + JSON.stringify(out) +
   ';\n if (typeof module === "object" && module.exports) module.exports = V; else root.TTV = V; })(typeof self !== "undefined" ? self : globalThis);\n';
-fs.writeFileSync(path.join(ROOT, 'web', 'timetable', 'tt-vocab.js'), js);
+const OUT = path.join(ROOT, 'web', 'timetable', 'tt-vocab.js');
+if (process.argv.includes('--check')) { if (fs.readFileSync(OUT, 'utf8') !== js) { console.log('differs'); process.exit(1); } process.exit(0); }
+fs.writeFileSync(OUT, js);
 console.log('tt-vocab.js:', out.ruleTypes.length, 'rule types,', out.glossary.length, 'glossary items,', Object.keys(out.paramDesc).length, 'param descriptions,', js.length, 'bytes');
