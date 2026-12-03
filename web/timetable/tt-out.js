@@ -144,10 +144,10 @@
   TU.printPages = printPages;
   TU.xlsx = { exportData, importXlsx, exportOutputs, lib, cellText };
 
-  U.addTab('out', 'الطباعة والتصدير', (v) => {
+  TU.views = TU.views || {};
+  TU.views.out = (v) => {
     const m = M(), r = m.result;
-    if (!r) v.append(U.card('الطباعة والتصدير', h('p', {}, 'لا جدول بعد: ولّده من «التوليد». تنزيل البيانات وقالبها من «ملف ▾».')));
-    else {
+    if (r) {
       const f = U.S.pf = U.S.pf || { cls: '', t: '' };
       v.append(U.card('الطباعة', h('p', { class: 'lead' }, 'صفحة لكل جدول (A4 بالعرض)، ورأسها من بيانات «المدرسة». اختر «حفظ PDF» في نافذة الطباعة لملف PDF.'),
         h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => printPages('class', f.cls) }, 'جداول الفصول'), U.select(f, 'cls', m.classes.map((c) => c.name), { blank: 'كل الفصول' })),
@@ -159,18 +159,15 @@
         h('button', { type: 'button', class: 'ghost', onclick: exportCsv }, 'CSV: تصدير_الجدول')),
         h('p', { class: 'desc' }, 'ملف Excel بأوراق الشيت: جدول المعلّمين، جدول الصفوف، جداول المعلّمين الفرديّة، حمل المعلمين، تصدير_الجدول، سجل التعديلات، تقرير الكسور.')));
     }
-    v.append(U.card('البيانات', h('div', { class: 'row' },
-      h('button', { type: 'button', class: 'ghost', onclick: () => exportData(false).catch((e) => U.toast(e.message)) }, 'تنزيل البيانات Excel'),
-      h('button', { type: 'button', class: 'ghost', onclick: () => exportData(true).catch((e) => U.toast(e.message)) }, 'قالب Excel فارغ'),
-      h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('jsonOut') }, 'ملف المشروع (نسخة كاملة)'))));
-  });
+    v.append(h('p', { class: 'desc' }, 'تنزيل البيانات وملف المشروع من «ملف ▾» في الأعلى.'));
+  };
 
   // ---------- المعجم ----------
   U.addTab('help', 'المعجم', (v) => {
     v.append(U.card('كيف تعمل المنصة [صياغة كلود]', h('ol', {},
-      ['«المدرسة»: الأيام والحصص والفرصتان وأوقات الحصص.', '«المواد» ثم «الفصول» (حصص كل مادة لكل فصل) ثم «المعلمون».', '«الميزانيات»: من يدرّس كل مادة في كل فصل، ومقارنة الحمل بالنصاب.',
-        '«القيود»: ما يُمنع وما يُفضَّل، ثم «افحص».', '«التوليد»: سريع للتجربة، وعميق للجدول النهائي.', '«الجداول»: العرض والتبديل اليدوي (يقيس المحرك أثر كل تبديل).',
-        '«الطباعة والتصدير»: PDF وExcel وCSV.', 'احفظ بزر «حفظ» (في المتصفح)، ونزّل «ملف المشروع» نسخةً احتياطية أو لنقلها إلى جهاز آخر.'].map((x) => h('li', {}, x)))));
+      ['اتبع الخطوات التسع في القائمة بالترتيب: كل خطوة تشرح ما تحتاجه، و«حفظ والتالي» يحفظ وينقلك، ويقول لك ما ينقص إن نقص شيء.', 'ما يحتاجه المتمرس في «خيارات متقدمة» داخل كل خطوة.',
+        '«التوليد»: سريع للتجربة، وعميق للجدول النهائي. ثم «الجدول»: العرض والتبديل اليدوي (يقيس المحرك أثر كل تبديل)، والتقارير، والطباعة والتصدير.',
+        'الحفظ في هذا المتصفح بزر «حفظ» أو «حفظ والتالي»؛ ونزّل «ملف المشروع» من «ملف ▾» نسخةً احتياطية أو لنقلها إلى جهاز آخر.'].map((x) => h('li', {}, x)))));
     const walk = (items, box) => { for (const x of items || []) { if (x.items) { const d = h('details', { class: 'fold' }, h('summary', {}, x.t || x.title || '')); box.append(d); walk(x.items, d); } else if (x.t) box.append(h('p', {}, h('b', {}, x.t + ': '), x.d || '', x.n ? h('span', { class: 'desc' }, ' — ' + x.n) : '')); } };
     const g = h('div'); walk(Array.isArray(TTV.glossary) ? TTV.glossary : TTV.glossary.items || [], g);
     v.append(U.card('معجم المحرك', h('p', { class: 'lead' }, 'المصطلحات كما في معجم المحرك نفسه.'), g));

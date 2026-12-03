@@ -42,6 +42,15 @@ for old in ('Code.gs', 'Index.html'):
     if os.path.exists(os.path.join(ROOT, old)):
         fails.append('⛔ ' + old + ' came back — the old Apps Script version was removed 2026-10-14 (unused)')
 
+# 2026-12-03 consolidation: the timetable's steps are the sidebar, so the separate home page and the
+# duplicate tabs (subjects, reports, out) were merged into their steps.
+if os.path.exists(os.path.join(ROOT, 'web', 'timetable', 'tt-home.js')):
+    fails.append('⛔ web/timetable/tt-home.js came back — merged into the steps 2026-12-03 (no separate home page)')
+for dup in ("U.addTab('reports'", "U.addTab('out'", "U.addTab('subjects'", "U.addTab('home'", "U.addTab('wiz'"):
+    for js in os.listdir(os.path.join(ROOT, 'web', 'timetable')):
+        if js.endswith('.js') and dup in read('web/timetable/' + js):
+            fails.append('⛔ ' + dup + ' came back in web/timetable/' + js + ' — a duplicate of a step, merged 2026-12-03')
+
 # 3. Syntax
 if shutil.which('node'):
     for js in ('web/app.js', 'web/grid.js'):

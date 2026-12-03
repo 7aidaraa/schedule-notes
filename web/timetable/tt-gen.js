@@ -27,7 +27,7 @@
 
   async function generate(kind, minutes, force) {
     const m = modelForEngine();
-    const v = TTM.validate(m); if (!v.ok) { U.toast('البيانات ناقصة: راجع «المدرسة»'); return; }
+    const v = TTM.validate(m); if (!v.ok) { U.toast('البيانات ناقصة: راجع رسائل «التوليد»'); return; }
     const cores = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
     const n = kind === 'deep' ? cores : 1;
     const deepMs = kind === 'deep' ? minutes * 60000 : 0;
@@ -55,9 +55,8 @@
     mm.result = { cells: best.cells, total: best.total, breaks: best.breaks, soft: best.soft, placed: best.placed, summary: best.summary, records: best.records, fairness: best.fairness, load: best.load,
       at: new Date().toISOString(), seed: best.seed, label: kind === 'deep' ? 'عميق ' + minutes + ' د' : 'سريع', candidates: ok.map((r) => r.total), meetingLabels: best.meetingLabels, base: best.total };
     mm.log = [];
-    job = null; U.change(); U.toast('وُلّد الجدول ✓ (احفظ)');
-    if (U.S.tab === 'wiz') { U.S.wiz = TU.wizard.STEPS.length - 1; U.save(); } else U.S.tab = 'tables';
-    U.render();
+    job = null; U.change(); U.save(); U.toast('وُلّد الجدول وحُفظ ✓');
+    U.go('tables');
   }
   function cancel() { if (!job) return; for (const w of job.workers) w.terminate(); job = null; U.render(); U.toast('أُلغي التوليد'); }
 
@@ -83,6 +82,7 @@
       return;
     }
     const opt = U.S.genOpt = U.S.genOpt || { minutes: 3 };
+    if (val.ok && !m.result) v.append(h('div', { class: 'wzready' }, h('b', {}, 'كل شيء جاهز.'), ' اضغط «توليد سريع»: دقيقة أو أقل، ويبقى الجدول قابلًا للتعديل بعده.'));
     v.append(U.card('توليد الجدول',
       h('p', { class: 'lead' }, 'المحرك نفسه الذي في شيت «نظام الجدول المدرسي»: يبني الجدول، ثم يصلح كسوره، ثم يحسّنه. يجري في المتصفح، ولا تخرج البيانات من الجهاز.'),
       U.msgs(val.err, val.warn.slice(0, 8)),
@@ -101,7 +101,7 @@
         h('div', {}, stat(r.total, 'الثمن (أقل = أفضل)'), stat(r.placed, 'حصة موضوعة'), stat(r.breaks, 'ثمن الكسور'), stat(r.soft, 'ثمن الجودة'), stat((m.log || []).length, 'تبديل يدوي')),
         h('p', { class: 'desc' }, 'وُلّد ' + new Date(r.at).toLocaleString('ar-KW-u-nu-latn') + ' · ' + r.label + (r.candidates && r.candidates.length > 1 ? ' · المحاولات: ' + r.candidates.join('، ') : '')),
         (m.history || []).length ? h('details', { class: 'fold' }, h('summary', {}, 'توليدات سابقة'), h('ul', {}, m.history.map((x) => h('li', {}, new Date(x.at).toLocaleString('ar-KW-u-nu-latn') + ' · ' + x.label + ' · ' + x.total)))) : null,
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => { U.S.tab = 'tables'; U.render(); } }, 'عرض الجداول'),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => U.go('tables') }, 'عرض الجداول'),
           U.twoTap(h('button', { type: 'button', class: 'danger' }, 'حذف الجدول المولَّد'), 'تأكيد الحذف', () => { m.result = null; m.log = []; U.change(); U.render(); }))));
     }
   });

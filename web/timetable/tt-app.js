@@ -23,8 +23,8 @@
 
   TU.fileAction = async (k) => {
     try {
-      if (k === 'new') return confirmReplace('مدرسة جديدة', 'تبدأ مشروعًا فارغًا.', () => { U.replaceModel(TTM.emptySchool()); U.S.tab = 'school'; U.render(); U.toast('مشروع جديد: احفظ بعد التعبئة'); });
-      if (k === 'demo') return confirmReplace('مدرسة تجريبية', 'مدرسة بأسماء وهمية لتجربة المنصة.', () => { U.replaceModel(TTM.demoSchool()); U.S.tab = 'home'; U.render(); U.toast('حُمّلت المدرسة التجريبية (لم تُحفظ)'); });
+      if (k === 'new') return confirmReplace('مدرسة جديدة', 'تبدأ مشروعًا فارغًا.', () => { U.replaceModel(TTM.emptySchool()); U.go('school'); U.toast('مشروع جديد: احفظ بعد التعبئة'); });
+      if (k === 'demo') return confirmReplace('مدرسة تجريبية', 'مدرسة بأسماء وهمية لتجربة المنصة.', () => { U.replaceModel(TTM.demoSchool()); U.go(TU.wizard.home()); U.toast('حُمّلت المدرسة التجريبية (لم تُحفظ)'); });
       if (k === 'xlsxBlank') return await TU.xlsx.exportData(true);
       if (k === 'xlsxOut') return await TU.xlsx.exportData(false);
       if (k === 'jsonOut') { U.download('مشروع_' + (U.S.m.school.name || 'مدرسة').replace(/[\\/:*?"<>|]/g, '') + '_' + U.stamp() + '.json', JSON.stringify(U.S.m), 'application/json'); return U.toast('نُزّل ملف المشروع ✓'); }
@@ -42,11 +42,10 @@
         return v.replaceChildren(U.card('مراجعة الاستيراد: ' + f.name,
           h('p', {}, model.subjects.length + ' مادة · ' + model.classes.length + ' فصل · ' + model.teachers.length + ' معلم · ' + Object.keys(model.assign).length + ' خانة توزيع · ' + model.rules.length + ' قيد'),
           U.msgs(val.err, notes.concat(val.warn).slice(0, 40)),
-          h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button' }, 'اعتماد (يستبدل المشروع)'), 'تأكيد', () => { model.school.times = model.school.times || []; U.replaceModel(model); U.S.tab = 'home'; U.render(); U.toast('اعتُمد الاستيراد (احفظ)'); }),
+          h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button' }, 'اعتماد (يستبدل المشروع)'), 'تأكيد', () => { model.school.times = model.school.times || []; U.replaceModel(model); U.go(TU.wizard.home()); U.toast('اعتُمد الاستيراد (احفظ)'); }),
             h('button', { type: 'button', class: 'ghost', onclick: () => U.render() }, 'إلغاء'))));
       }
       if (k === 'flatIn') { if (!U.S.m.teachers.length || !U.S.m.classes.length) return U.toast('أدخل المعلمين والفصول أولًا (أو استوردها من Excel)'); return await TU.edit.importScreen(); }
-      if (k === 'notes') return U.go('notes');
     } catch (e) { U.toast('تعذّر: ' + (e.message || e)); }
   };
 
@@ -85,7 +84,7 @@
   // ---------- البدء ----------
   const had = U.load();
   U.setDirty(false);
-  if (!had) U.S.tab = 'wiz';
+  U.S.tab = TU.wizard.home();
   const want = decodeURIComponent(location.hash.slice(1)); if (want && U.TABS.some((t) => t.id === want)) U.S.tab = want;
   U.$('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav'));
   U.$('scrim').addEventListener('click', () => document.body.classList.remove('nav'));

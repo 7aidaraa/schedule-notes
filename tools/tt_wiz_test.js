@@ -17,7 +17,7 @@ srv.listen(0, async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png'), fullPage: true }); };
-  const step = () => p.evaluate(() => TU.S.tab === 'wiz' ? TU.S.wiz : -1);
+  const step = () => p.evaluate(() => TU.wizard.STEPS.findIndex((s) => s.id === TU.S.tab));
   const next = () => p.click('.wzfoot button.big');
   try {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/timetable/'); await p.waitForSelector('.wzhead');
@@ -33,11 +33,11 @@ srv.listen(0, async () => {
     await shot('2-depts'); await next(); ok('الخطوة 3', (await step()) === 2); await next();
     ok('«التالي» يمنع وقسم بلا معلمين', (await step()) === 2 && (await p.textContent('.wzfoot')).includes('بلا معلمين'));
     const names = { 'اللغة العربية': ['أحمد سالم', 'خالد يوسف', 'سعد ناصر'], 'الرياضيات': ['فهد علي', 'ماجد حسن'], 'اللغة الإنجليزية': ['جاسم عيسى', 'بدر مبارك'], 'العلوم': ['حمد راشد', 'يوسف بدر', 'علي جابر'] };
-    for (const [d, ns] of Object.entries(names)) { await p.click(`.chips.tabs button:has-text("${d}")`); await p.fill('.wzbody textarea', ns.join('\n')); await p.click('button:has-text("+ أضف المعلمين")'); }
-    await p.selectOption('.wzbody table select >> nth=2', 'الأحياء');
+    for (const [d, ns] of Object.entries(names)) { await p.click(`.chips.tabs button:has-text("${d}")`); await p.fill('#view textarea', ns.join('\n')); await p.click('button:has-text("+ أضف المعلمين")'); }
+    await p.selectOption('#view table select >> nth=2', 'الأحياء');
     ok('عشرة معلمين بأقسامهم', await p.evaluate(() => TU.S.m.teachers.length === 10 && TU.S.m.teachers.filter((t) => t.subject === 'الأحياء').length === 1));
     await shot('3-teachers'); await next(); ok('الخطوة 4', (await step()) === 3);
-    const addGrade = async (g, tr, code, n) => { const f = '.wzbody .card >> nth=0'; await p.fill(f + ' >> input >> nth=0', g); await p.fill(f + ' >> input >> nth=1', tr); await p.fill(f + ' >> input >> nth=2', code); await p.fill(f + ' >> input >> nth=3', String(n)); await p.click('button:has-text("+ أضف الفصول")'); };
+    const addGrade = async (g, tr, code, n) => { const f = '#view .card >> nth=0'; await p.fill(f + ' >> input >> nth=0', g); await p.fill(f + ' >> input >> nth=1', tr); await p.fill(f + ' >> input >> nth=2', code); await p.fill(f + ' >> input >> nth=3', String(n)); await p.click('button:has-text("+ أضف الفصول")'); };
     await addGrade('العاشر', '', '10', 3); await addGrade('الحادي عشر', 'علمي', '11', 2);
     ok('خمسة فصول بأسمائها', await p.evaluate(() => TU.S.m.classes.map((c) => c.name).join(',')) === '10/1,10/2,10/3,11 علمي/1,11 علمي/2', await p.evaluate(() => TU.S.m.classes.map((c) => c.name)));
     await shot('4-classes'); await next(); ok('الخطوة 5', (await step()) === 4);
@@ -50,18 +50,19 @@ srv.listen(0, async () => {
     ok('التوزيع الآلي يملأ كل الخانات', await p.evaluate(() => { const m = TU.S.m; return m.classes.every((c) => Object.keys(c.periods).every((s) => m.assign[c.name + '|' + s])); }));
     ok('الأحياء لمعلمها', await p.evaluate(() => { const m = TU.S.m, t = m.teachers.find((x) => x.subject === 'الأحياء'); return m.assign['11 علمي/1|الأحياء'] === t.id; }));
     await shot('6-budget'); await next(); ok('الخطوة 7', (await step()) === 6);
-    await p.selectOption('.wzbody .card select >> nth=0', { label: 'أحمد سالم — اللغة العربية' }); await p.click('button:has-text("+ أضف")');
+    await p.selectOption('#view .card select >> nth=0', { label: 'أحمد سالم — اللغة العربية' }); await p.click('button:has-text("+ أضف")');
     ok('رغبة «لا حصة أولى» تُكتب قيدًا للمحرك', await p.evaluate(() => { const r = TU.S.m.rules[0]; return r && r.target === 'أحمد سالم' && r.value === '1' && TTV.ruleTypes.some((t) => t.name === r.type); }), await p.evaluate(() => TU.S.m.rules));
     await shot('7-wishes'); await next(); ok('الخطوة 8', (await step()) === 7);
     await shot('8-gen'); await p.click('button:has-text("توليد سريع")');
     await p.waitForFunction(() => TU.S.m.result, null, { timeout: 180000 });
-    const res = await p.evaluate(() => ({ step: TU.S.wiz, tab: TU.S.tab, placed: TU.S.m.result.placed, need: Object.values(TTM.teacherLoads(TU.S.m)).reduce((a, x) => a + x, 0),
+    const res = await p.evaluate(() => ({ tab: TU.S.tab, placed: TU.S.m.result.placed, need: Object.values(TTM.teacherLoads(TU.S.m)).reduce((a, x) => a + x, 0),
       first: TU.S.m.result.cells.filter((c) => c.p === 0 && TU.S.m.teachers.find((t) => t.id === c.t).short === 'أحمد سالم').length }));
-    ok('التوليد يبقى في المعالج ويضع كل الحصص', res.tab === 'wiz' && res.step === 8 && res.placed === res.need, res);
+    ok('التوليد ينقل إلى «الجدول» ويضع كل الحصص', res.tab === 'tables' && res.placed === res.need, res);
     ok('الرغبة الإلزامية مُحترمة', res.first === 0, res);
     await shot('9-done');
-    await p.click('.wztile:has-text("اعرض الجداول")'); ok('الانتقال إلى الجداول', await p.evaluate(() => TU.S.tab === 'tables'));
-    await p.setViewportSize({ width: 390, height: 800 }); await p.evaluate(() => TU.wizard.open(5)); await p.waitForTimeout(400); await shot('m-budget');
+    await p.click('#view .subs button:has-text("الطباعة")'); ok('الطباعة داخل «الجدول»', (await p.textContent('#view')).includes('جداول الفصول'));
+    ok('القائمة: تسع خطوات ثم الملاحظات والمعجم فقط', (await p.$$eval('#tabs button', (bs) => bs.map((b) => b.textContent))).length === 11);
+    await p.setViewportSize({ width: 390, height: 800 }); await p.evaluate(() => TU.go('budget')); await p.waitForTimeout(400); await shot('m-budget');
     ok('الجدول محفوظ بعد التوليد في المعالج', await p.evaluate(() => !!JSON.parse(localStorage.getItem('tt.school.v1')).result));
     ok('بلا أخطاء في الصفحة', !errs.length, errs);
   } catch (e) { fails++; console.log('FAIL exception', e.message); }

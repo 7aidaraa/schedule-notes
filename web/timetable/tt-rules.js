@@ -4,7 +4,7 @@
   const U = window.TU, h = U.h;
   const M = () => U.S.m;
   const K = TTV.targetKeys;
-  const SECTIONS = [[K.SUBJECT, 'قيود المواد', 'SUBJECT'], [K.ROLE, 'قيود الأدوار', 'ROLE'], [K.TEACHER, 'قيود المعلمين', 'TEACHER']];
+  const SECTIONS = [[K.TEACHER, 'قيود المعلمين', 'TEACHER'], [K.SUBJECT, 'قيود المواد', 'SUBJECT'], [K.ROLE, 'قيود الأدوار', 'ROLE']];
   const typesFor = (key) => TTV.ruleTypes.filter((t) => t.spec.targets.includes(key));
   const specOf = (name) => (TTV.ruleTypes.find((t) => t.name === name) || {}).spec || null;
   const VALUE_HINT = {
@@ -44,16 +44,47 @@
     return tr;
   }
 
-  U.addTab('rules', 'القيود', (v) => {
+  // رغبة سريعة: معلم + رغبة شائعة ← قيد بلفظ المحرك («لا حصّة» أو «أيام التفرّغ») يظهر في «قيود المعلمين» أدناه.
+  const plain = (s) => String(s || '').replace(/[ًٌٍَُِّْ]/g, '');
+  const ruleType = (n) => (TTV.ruleTypes.find((t) => plain(t.name) === n) || {}).name;
+  const WISHES = [['first', 'لا يأخذ الحصة الأولى'], ['last', 'لا يأخذ الحصة الأخيرة'], ['free', 'يوم بلا حصص (تفرّغ)'], ['slot', 'لا حصة في يوم وحصة معينين'], ['period', 'لا يأخذ حصة معينة في كل الأيام']];
+  function quickWish(v, m) {
+    if (!m.teachers.length) return;
+    const P = TTM.num(m.school.periods, 7);
+    const w = U.S.wzW = U.S.wzW || { t: '', k: 'first', day: m.school.days[0], p: '1', lv: TTV.levels[0] };
+    const extra = h('span', { class: 'row', style: 'margin:0' });
+    if (w.k === 'free' || w.k === 'slot') extra.append(U.select(w, 'day', m.school.days, { blank: false }));
+    if (w.k === 'slot' || w.k === 'period') extra.append(U.select(w, 'p', Array.from({ length: P }, (_, i) => [String(i + 1), 'الحصة ' + U.ordinal(i)]), { blank: false }));
+    const add = () => {
+      const t = m.teachers.find((x) => x.id === w.t); if (!t) return U.toast('اختر المعلم');
+      const val = { first: '1', last: String(P), period: w.p, slot: w.day + ': ' + w.p, free: w.day }[w.k];
+      const r = { tt: K.TEACHER, target: t.short, type: ruleType(w.k === 'free' ? 'أيام التفرغ' : 'لا حصة'), pattern: '', value: val, level: w.lv, weight: '', active: true, note: (WISHES.find((x) => x[0] === w.k) || [])[1] || '' };
+      if (m.rules.some((x) => x.tt === r.tt && x.target === r.target && x.type === r.type && x.value === r.value)) return U.toast('الرغبة مسجلة');
+      m.rules.push(r); U.change(); U.toast('أُضيفت الرغبة'); U.render();
+    };
+    v.append(U.card('أضف رغبة معلم',
+      h('p', { class: 'lead' }, 'يمكنك تخطي هذه الخطوة. «إلزامي» لا يكسره المحرك أبدًا (وكثرته تضيّق الجدول)، و«إن أمكن» يراعيه ما استطاع. وكل الرغبات تظهر في «قيود المعلمين» أدناه للتعديل.'),
+      h('div', { class: 'row' }, U.select(w, 't', m.teachers.map((t) => [t.id, t.short + ' — ' + t.dept]), { blank: 'المعلم' }),
+        U.select(w, 'k', WISHES, { blank: false, onchange: () => U.render() }), extra,
+        U.select(w, 'lv', [[TTV.levels[0], 'إلزامي'], [TTV.levels[1], 'إن أمكن']], { blank: false }),
+        h('button', { type: 'button', onclick: add }, '+ أضف'))));
+  }
+
+  U.addTab('rules', 'الرغبات والقيود', (v) => {
     const m = M();
+    quickWish(v, m);
     const f = U.S.rf = U.S.rf || { q: '' };
+    // كل ما بعد «قيود المعلمين» في طيّة واحدة: قيود المواد والأدوار، وأوزان المحرك، والاجتماعات، والفحص
+    const more = h('div');
+    const others = m.rules.filter((r) => r.tt !== K.TEACHER).length;
+    const box = (card) => more.append(card);
     for (const [tt, title, key] of SECTIONS) {
       const list = m.rules.map((r, i) => [r, i]).filter(([r]) => r.tt === tt && (!f.q || (r.target + r.type + (r.note || '')).includes(f.q)));
       const tb = h('tbody'); for (const [r, i] of list) tb.append(ruleRow(r, i, key));
       const types = typesFor(key);
       const help = h('details', { class: 'fold' }, h('summary', {}, 'شرح الأنواع (' + types.length + ')'),
         ...types.map((t) => h('p', { class: 'desc' }, h('b', {}, t.name + ': '), t.desc || '')));
-      v.append(U.card(title + ' (' + list.length + ')',
+      (key === 'TEACHER' ? (c) => v.append(c) : box)(U.card(title + ' (' + list.length + ')',
         key === 'TEACHER' ? h('div', { class: 'row' }, h('span', {}, 'بحث:'), U.input(f, 'q', { placeholder: 'اسم أو نوع أو سبب', onchange: () => U.render() })) : null,
         list.length ? h('div', { class: 'scroll', style: 'max-height:60vh' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['الهدف', 'نوع القيد', 'النمط', 'القيمة', 'الإلزام', 'الوزن', 'مفعّل', 'ملاحظة', ''].map((x) => h('th', {}, x)))), tb)) : h('p', { class: 'desc' }, 'لا قيود.'),
         h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => { m.rules.push({ tt, target: '', type: types[0].name, pattern: '', value: '', level: '', weight: '', active: true, note: '' }); U.change(); U.render(); } }, '+ قيد')),
@@ -70,7 +101,7 @@
       inp.addEventListener('change', () => { const x = inp.value.trim(); if (x === '' || x === def) delete P[label]; else P[label] = x; U.change(); });
       (group || pb).append(h('div', { class: 'row', style: 'margin-top:2px' }, h('span', { style: 'flex:1;min-width:220px' }, label, TTV.paramDesc[label] ? h('span', { class: 'desc' }, ' — ' + TTV.paramDesc[label]) : ''), inp));
     }
-    v.append(U.card('البارامترات العامة', h('p', { class: 'lead' }, 'أوزان المحرك وحدوده (القسم الأول من ورقة القيود). الخانة الفارغة = القيمة الافتراضية الظاهرة فيها. عدّل بحذر.'),
+    box(U.card('البارامترات العامة', h('p', { class: 'lead' }, 'أوزان المحرك وحدوده (القسم الأول من ورقة القيود). الخانة الفارغة = القيمة الافتراضية الظاهرة فيها. عدّل بحذر.'),
       h('details', { class: 'fold' }, h('summary', {}, 'عرض البارامترات (' + Object.keys(P).length + ' معدّل)'), pb)));
     // الإعدادات المتقدمة (ورقة «الإعدادات» عدا ما في شاشة المدرسة)
     const S = m.settings = m.settings || {};
@@ -83,12 +114,13 @@
       inp.addEventListener('change', () => { const x = inp.value.trim(); if (x === '' || x === def) delete S[r[0]]; else S[r[0]] = x; U.change(); });
       sb.append(h('div', { class: 'row', style: 'margin-top:2px' }, h('span', { style: 'flex:1;min-width:220px' }, r[0]), inp));
     }
-    v.append(U.card('الاجتماعات ويوم المراجعات وموازنة الأيام', h('p', { class: 'lead' }, 'اجتماع رؤساء الأقسام واجتماعات الأقسام ويوم المراجعات الحكومية وموازنة حصص المعلم بين الأيام.'),
+    box(U.card('الاجتماعات ويوم المراجعات وموازنة الأيام', h('p', { class: 'lead' }, 'اجتماع رؤساء الأقسام واجتماعات الأقسام ويوم المراجعات الحكومية وموازنة حصص المعلم بين الأيام.'),
       h('details', { class: 'fold' }, h('summary', {}, 'عرض الإعدادات'), sb)));
     // الفحص
     const out = h('div');
-    v.append(U.card('فحص البيانات والقيود بالمحرك', h('p', { class: 'lead' }, 'يقرأ المحرك البيانات كما سيقرؤها عند التوليد: أخطاء البيانات، وجدوى الجدول، وتعارض القيود.'),
+    box(U.card('فحص البيانات والقيود بالمحرك', h('p', { class: 'lead' }, 'يقرأ المحرك البيانات كما سيقرؤها عند التوليد: أخطاء البيانات، وجدوى الجدول، وتعارض القيود.'),
       h('div', { class: 'row' }, h('button', { type: 'button', onclick: async (e) => { e.target.disabled = true; out.replaceChildren(h('p', { class: 'desc' }, 'يفحص المحرك…')); try { out.replaceChildren(renderCheck(await TU.engine.check(M()))); } catch (err) { out.replaceChildren(U.msgs([String(err.message || err)])); } e.target.disabled = false; } }, 'افحص')), out));
+    v.append(h('details', { class: 'fold adv', open: others > 0 }, h('summary', {}, 'خيارات متقدمة: قيود المواد والأدوار' + (others ? ' (' + others + ')' : '') + '، وأوزان المحرك، والاجتماعات، وفحص القيود'), more));
   }, () => M().rules.length || '');
 
   function renderCheck(c) {

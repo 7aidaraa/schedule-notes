@@ -76,9 +76,17 @@
     U.S.sel = null; U.render();
   }
 
-  U.addTab('tables', 'الجداول', (v) => {
+  // الخطوة الأخيرة «الجدول»: ثلاث صفحات فرعية: الجداول (العرض والتعديل)، والتقارير، والطباعة والتصدير.
+  TU.views = TU.views || {};
+  const SUBS = [['view', 'الجداول'], ['reports', 'التقارير'], ['out', 'الطباعة والتصدير']];
+  U.addTab('tables', 'الجدول', (v) => {
     const m = M();
-    if (!m.result) { v.append(U.card('الجداول', h('p', {}, 'لا جدول بعد: ولّده من «التوليد»، أو استورد جدولًا جاهزًا من «ملف ▾».'))); return; }
+    if (!m.result) { v.append(U.card('', h('p', {}, 'لا جدول بعد: ولّده من «التوليد»، أو استورد جدولًا جاهزًا من «ملف ▾».'), h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => U.go('gen') }, 'اذهب إلى التوليد')))); return; }
+    const need = Object.values(TTM.teacherLoads(m)).reduce((a, x) => a + x, 0);
+    v.append(h('div', { class: 'wzready' }, h('b', {}, 'جدول ' + (m.school.name || 'المدرسة') + ':'), ' وُضعت ' + m.result.placed + ' من ' + need + ' حصة.'));
+    const sv = U.S.sv = SUBS.some((x) => x[0] === U.S.sv) ? U.S.sv : 'view';
+    v.append(h('div', { class: 'subs' }, SUBS.map(([k, t]) => h('button', { type: 'button', class: 'ghost' + (sv === k ? ' on' : ''), onclick: () => { U.S.sv = k; U.render(); } }, t))));
+    if (sv !== 'view') return TU.views[sv](v);
     const f = U.S.vf = U.S.vf || { mode: 'class', cls: m.classes[0] && m.classes[0].name, t: m.teachers[0] && m.teachers[0].id, ed: '' };
     if (!m.classes.some((c) => c.name === f.cls)) f.cls = m.classes[0] && m.classes[0].name;
     const reset = () => { U.S.sel = null; U.S.cellEd = null; U.render(); };
@@ -113,7 +121,7 @@
   });
 
   // ---------- التقارير ----------
-  U.addTab('reports', 'التقارير', (v) => {
+  TU.views.reports = (v) => {
     const m = M(), r = m.result;
     if (!r) { v.append(U.card('التقارير', h('p', {}, 'لا جدول بعد.'))); return; }
     v.append(U.card('ملخص الكسور', h('p', { class: 'lead' }, 'الكسر: قيد مرن لم يُستوفَ أو تفضيل فات، بوزنه في المحرك. الأوزان الكبيرة أولًا.'),
@@ -130,5 +138,5 @@
         h('tbody', {}, fl.map((x) => h('tr', {}, h('td', {}, U.teacherName(x.t)), h('td', {}, x.department), h('td', {}, x.sevenths), h('td', {}, x.firsts), h('td', {}, x.gaps), h('td', {}, x.spread), h('td', {}, x.flags.join('، '))))))) : h('p', { class: 'desc' }, 'لا خروج ملحوظ عن متوسط الأقسام.')));
     const bad = (r.load || []).filter((x) => !x.ok);
     v.append(U.card('حمل المعلمين', bad.length ? U.msgs(bad.map((x) => U.teacherName(x.t) + ': المطلوب ' + x.required + ' والموضوع ' + x.placed)) : U.msgs([], [], 'كل معلم وُضعت حصصه كاملة.')));
-  });
+  };
 })();

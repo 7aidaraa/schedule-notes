@@ -1,10 +1,10 @@
-/* «خطوة بخطوة»: شريط الخطوات، ورأس الخطوة، والأزرار الكبيرة، والرقائق. */
-.wzbar { list-style:none; margin:0 0 14px; padding:0; display:flex; gap:4px; overflow-x:auto; counter-reset:none; }
-.wzbar li { flex:1 0 auto; display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:12px; background:#fff; border:1px solid var(--line); cursor:pointer; font-size:13px; white-space:nowrap; }
-.wzbar li i { font-style:normal; width:24px; height:24px; border-radius:8px; display:grid; place-items:center; background:var(--mint); color:var(--teal); font-weight:700; font-size:12px; }
-.wzbar li.ok i { background:var(--teal); color:#fff; }
-.wzbar li.on { border-color:var(--saffron); box-shadow:0 0 0 3px var(--saffron-soft); font-weight:700; }
-.wzhead { margin:4px 2px 12px; } .wzhead small { color:var(--mute); } .wzhead h1 { margin:0; font-size:26px; color:var(--ink); } .wzhead p { margin:2px 0 0; color:var(--mute); font-size:15px; }
+/* الخطوات: أرقامها في القائمة، ورأس الخطوة وشريط تقدمها، وزر «حفظ والتالي»، والرقائق، و«خيارات متقدمة». */
+#tabs button i.k { font-style:normal; width:24px; height:24px; flex:none; border-radius:8px; display:grid; place-items:center; background:var(--mint); color:var(--teal); font-size:12px; }
+#tabs button.ok i.k { background:var(--teal); color:#fff; }
+#tabs button.on i.k { background:var(--saffron); color:#3a2500; }
+.wzhead { margin:2px 2px 12px; } .wzhead small { color:var(--mute); } .wzhead h1 { margin:0; font-size:26px; color:var(--ink); } .wzhead p { margin:2px 0 0; color:var(--mute); font-size:15px; }
+.wzprog { display:flex; gap:4px; margin:6px 0 8px; max-width:420px; }
+.wzprog i { flex:1; height:6px; border-radius:4px; background:#e4dfd3; } .wzprog i.ok { background:var(--teal2); } .wzprog i.on { background:var(--saffron); }
 .wzfoot { position:sticky; bottom:0; z-index:5; background:linear-gradient(transparent, var(--sand) 30%); padding:18px 0 10px; }
 button.big { padding:12px 26px; font-size:17px; background:var(--saffron); color:#3a2500; }
 button.big:hover { background:#e8962a; }
@@ -20,14 +20,12 @@ button.chip:hover { background:var(--mint); }
 .chips.tabs { margin-bottom:12px; }
 .wzitem { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
 .wzitem > .row > input { font-weight:700; max-width:260px; }
-.wzbody textarea { width:100%; font:inherit; }
+#view textarea { width:100%; font:inherit; }
+details.adv { background:#faf8f3; } details.adv > summary { color:var(--teal); font-size:14px; }
+label.inl { display:inline-flex; align-items:center; gap:6px; font-weight:400; margin:4px 12px 4px 0; }
 table.t td.off { background:#f3f3f3; }
 select.need { border-color:var(--err); background:var(--err-soft); }
 table.wzgrid tfoot td { font-weight:700; background:#faf8f3; }
-.wzlist { margin:0; padding:0 18px; } .wzlist li { margin:4px 0; } .wzlist li button { margin-inline-start:8px; }
 .wzready { background:var(--ok-soft); color:var(--ok); border-radius:14px; padding:12px 14px; margin-bottom:12px; font-size:16px; }
-.wztiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin:8px 0; }
-.wztile { display:flex; flex-direction:column; align-items:flex-start; gap:4px; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:16px; text-align:right; box-shadow:var(--shadow); }
-.wztile:hover { background:var(--mint); border-color:var(--teal2); }
-.wztile b { font-size:17px; } .wztile small { color:var(--mute); font-weight:400; }
-@media (max-width:900px) { .wzbar li span { display:none; } .wzbar li.on span { display:inline; } .wzhead h1 { font-size:22px; } button.big { flex:1; } }
+.subs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } .subs button.on { background:var(--saffron); color:#3a2500; border-color:var(--saffron); }
+@media (max-width:900px) { .wzhead h1 { font-size:22px; } button.big { flex:1; } }
