@@ -106,6 +106,10 @@ if shutil.which('node'):
     print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('ok', 'FAIL', 'tt_wiz_test'))))
     if r.returncode == 1:
         fails.append('tools/tt_wiz_test.js failed (see above)')
+    r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'tt_archive_test.js')], capture_output=True, text=True, env=env, timeout=600)
+    print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('ok', 'FAIL', 'tt_archive_test'))))
+    if r.returncode == 1:
+        fails.append('tools/tt_archive_test.js failed (see above)')
 
 if fails:
     print('\n'.join(fails))

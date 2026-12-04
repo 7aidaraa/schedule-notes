@@ -30,6 +30,8 @@ srv.listen(0, async () => {
     await p.waitForFunction(() => TU.S.m.result, null, { timeout: 180000 });
     const r = await p.evaluate(() => ({ placed: TU.S.m.result.placed, need: Object.values(TTM.teacherLoads(TU.S.m)).reduce((a, x) => a + x, 0), tab: TU.S.tab }));
     ok('التوليد السريع يضع كل الحصص', r.placed === r.need && r.tab === 'tables', r);
+    const arch = await p.evaluate(() => TU.arch.list(TU.arch.nameOf(TU.S.m)).length);
+    ok('التوليد يُضاف إلى أرشيف المدرسة', arch >= 1, arch);
     await p.selectOption('#view select >> nth=2', 'swap');
     await p.click('table.tt tbody tr:nth-child(1) td:nth-child(2)');
     const can = await p.$('table.tt td.can'); ok('خانة ممكنة للتبديل', !!can);

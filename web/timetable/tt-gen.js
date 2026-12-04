@@ -55,7 +55,8 @@
     mm.result = { cells: best.cells, total: best.total, breaks: best.breaks, soft: best.soft, placed: best.placed, summary: best.summary, records: best.records, fairness: best.fairness, load: best.load,
       at: new Date().toISOString(), seed: best.seed, label: kind === 'deep' ? 'عميق ' + minutes + ' د' : 'سريع', candidates: ok.map((r) => r.total), meetingLabels: best.meetingLabels, base: best.total };
     mm.log = [];
-    job = null; U.change(); U.save(); U.toast('وُلّد الجدول وحُفظ ✓');
+    const archived = U.arch.add(mm, mm.result.label);
+    job = null; U.change(); U.save(); U.toast(archived ? 'وُلّد الجدول وحُفظ ✓ وفي أرشيف المدرسة' : 'وُلّد الجدول وحُفظ، لكن تعذّر حفظه في الأرشيف (المساحة ممتلئة؟)');
     U.go('tables');
   }
   function cancel() { if (!job) return; for (const w of job.workers) w.terminate(); job = null; U.render(); U.toast('أُلغي التوليد'); }
