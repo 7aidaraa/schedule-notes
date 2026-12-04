@@ -61,7 +61,7 @@ srv.listen(0, async () => {
     ok('الرغبة الإلزامية مُحترمة', res.first === 0, res);
     await shot('9-done');
     await p.click('#view .subs button:has-text("الطباعة")'); ok('الطباعة داخل «الجدول»', (await p.textContent('#view')).includes('جداول الفصول'));
-    ok('القائمة: تسع خطوات ثم الملاحظات والمعجم فقط', (await p.$$eval('#tabs button', (bs) => bs.map((b) => b.textContent))).length === 11);
+    ok('القائمة: تسع خطوات ثم المدارس والملاحظات والمعجم فقط', (await p.$$eval('#tabs button', (bs) => bs.map((b) => b.textContent))).length === 12);
     await p.setViewportSize({ width: 390, height: 800 }); await p.evaluate(() => TU.go('budget')); await p.waitForTimeout(400); await shot('m-budget');
     ok('الجدول محفوظ بعد التوليد في المعالج', await p.evaluate(() => !!JSON.parse(localStorage.getItem('tt.school.v1')).result));
     ok('بلا أخطاء في الصفحة', !errs.length, errs);

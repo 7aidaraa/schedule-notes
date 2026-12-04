@@ -1,4 +1,4 @@
-// التشغيل: تحميل المشروع المحفوظ في المتصفح، وزر الحفظ، وقائمة «ملف» (جديد، تجريبي، Excel، ملف المشروع، منصة الملاحظات).
+// التشغيل: تحميل المشروع المحفوظ في المتصفح، وزر الحفظ، وقائمة «ملف» (استيراد، تصدير، المدارس، جديد، تجريبي)، ومنصة الملاحظات.
 (function () {
   const U = window.TU, h = U.h;
   const API = 'https://zywdedrtcaolsosufoae.supabase.co/functions/v1/api';
@@ -10,42 +10,25 @@
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); U.save(); } });
   menu.querySelectorAll('[data-file]').forEach((b) => b.addEventListener('click', () => { closeMenu(); TU.fileAction(b.dataset.file); }));
 
-  // استبدال المشروع: ضغطتان في شاشة تأكيد داخل الصفحة (لا confirm())
-  function confirmReplace(title, text, go) {
-    if (!U.S.m.teachers.length && !U.S.m.classes.length && !U.S.m.subjects.length) return go();
-    const v = U.$('view');
-    v.replaceChildren(U.card(title, h('p', {}, text), h('p', { class: 'desc' }, 'المشروع الحالي يُستبدل. نزّل «ملف المشروع» أولًا إن أردت الاحتفاظ به.'),
-      h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button', class: 'danger' }, 'استبدال المشروع'), 'تأكيد الاستبدال', go),
-        h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('jsonOut') }, 'تنزيل ملف المشروع'),
+  // مدرسة أخرى مكان المفتوحة: إن كان فيها ما لم يُحفظ، شاشة داخل الصفحة: احفظها ثم تابع، أو تابع بلا حفظ (ضغطتان)، أو إلغاء
+  function leaveOpen(title, text, go) {
+    const run = () => { U.S.openName = null; go(); };
+    if (!U.S.dirty) return run();
+    U.$('view').replaceChildren(U.card(title, h('p', {}, text), h('p', { class: 'desc' }, 'في المدرسة المفتوحة «' + U.arch.nameOf(U.S.m) + '» تغييرات غير محفوظة.'),
+      h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => { U.save(); run(); } }, 'احفظها ثم تابع'),
+        U.twoTap(h('button', { type: 'button', class: 'danger' }, 'تابع بلا حفظ'), 'تأكيد: تضيع التغييرات', run),
         h('button', { type: 'button', class: 'ghost', onclick: () => U.render() }, 'إلغاء'))));
   }
-  const pick = (id) => new Promise((ok) => { const inp = U.$(id); inp.value = ''; inp.onchange = () => ok(inp.files[0] || null); inp.click(); });
+  TU.leaveOpen = leaveOpen;
 
+  // قائمة «ملف»: الاستيراد من زر واحد والتصدير من شاشة واحدة (tt-io.js)، و«المدارس» (tt-schools.js)
   TU.fileAction = async (k) => {
     try {
-      if (k === 'new') return confirmReplace('مدرسة جديدة', 'تبدأ مشروعًا فارغًا.', () => { U.replaceModel(TTM.emptySchool()); U.go('school'); U.toast('مشروع جديد: احفظ بعد التعبئة'); });
-      if (k === 'demo') return confirmReplace('مدرسة تجريبية', 'مدرسة بأسماء وهمية لتجربة المنصة.', () => { U.replaceModel(TTM.demoSchool()); U.go(TU.wizard.home()); U.toast('حُمّلت المدرسة التجريبية (لم تُحفظ)'); });
-      if (k === 'xlsxBlank') return await TU.xlsx.exportData(true);
-      if (k === 'xlsxOut') return await TU.xlsx.exportData(false);
-      if (k === 'jsonOut') { U.download('مشروع_' + (U.S.m.school.name || 'مدرسة').replace(/[\\/:*?"<>|]/g, '') + '_' + U.stamp() + '.json', JSON.stringify(U.S.m), 'application/json'); return U.toast('نُزّل ملف المشروع ✓'); }
-      if (k === 'jsonIn') {
-        const f = await pick('pickJson'); if (!f) return;
-        let m; try { m = JSON.parse(await f.text()); } catch (e) { return U.toast('الملف ليس ملف مشروع صالحًا'); }
-        if (!m || !m.school || !Array.isArray(m.teachers)) return U.toast('الملف ليس ملف مشروع من هذه المنصة');
-        return confirmReplace('فتح ملف مشروع', f.name, () => { U.replaceModel(m); U.toast('فُتح المشروع (احفظ)'); });
-      }
-      if (k === 'xlsxIn') {
-        const f = await pick('pickXlsx'); if (!f) return;
-        U.toast('يقرأ الملف…');
-        const { model, notes } = await TU.xlsx.importXlsx(f);
-        const v = U.$('view'); const val = TTM.validate(model);
-        return v.replaceChildren(U.card('مراجعة الاستيراد: ' + f.name,
-          h('p', {}, model.subjects.length + ' مادة · ' + model.classes.length + ' فصل · ' + model.teachers.length + ' معلم · ' + Object.keys(model.assign).length + ' خانة توزيع · ' + model.rules.length + ' قيد'),
-          U.msgs(val.err, notes.concat(val.warn).slice(0, 40)),
-          h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button' }, 'اعتماد (يستبدل المشروع)'), 'تأكيد', () => { model.school.times = model.school.times || []; U.replaceModel(model); U.go(TU.wizard.home()); U.toast('اعتُمد الاستيراد (احفظ)'); }),
-            h('button', { type: 'button', class: 'ghost', onclick: () => U.render() }, 'إلغاء'))));
-      }
-      if (k === 'flatIn') { if (!U.S.m.teachers.length || !U.S.m.classes.length) return U.toast('أدخل المعلمين والفصول أولًا (أو استوردها من Excel)'); return await TU.edit.importScreen(); }
+      if (k === 'new') return leaveOpen('مدرسة جديدة', 'تبدأ مدرسة فارغة، والمدارس المحفوظة باقية في «المدارس».', () => { U.replaceModel(TTM.emptySchool()); U.go('school'); U.toast('مدرسة جديدة: احفظ بعد التعبئة'); });
+      if (k === 'demo') return leaveOpen('مدرسة تجريبية', 'مدرسة بأسماء وهمية لتجربة المنصة.', () => { U.replaceModel(TTM.demoSchool()); U.go(TU.wizard.home()); U.toast('حُمّلت المدرسة التجريبية (لم تُحفظ)'); });
+      if (k === 'in') return await TU.io.importAny();
+      if (k === 'out') return TU.io.exportScreen();
+      if (k === 'schools') return U.go('schools');
     } catch (e) { U.toast('تعذّر: ' + (e.message || e)); }
   };
 

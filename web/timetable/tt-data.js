@@ -98,9 +98,8 @@
         h('p', { class: 'desc' }, 'أوقات الحصص تُطبع تحت رقم الحصة (اختيارية):'),
         h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'الحصة'), h('th', {}, 'من'), h('th', {}, 'إلى'))), tb)))));
     if (!m.teachers.length && !m.classes.length) v.append(U.card('عندك بيانات جاهزة؟',
-      h('p', { class: 'lead' }, 'استورد ملف Excel (قالب المنصة أو ملف «نظام الجدول المدرسي») فتكتمل الخطوات وحدها، أو جرّب أولًا بمدرسة تجريبية.'),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('xlsxIn') }, 'استيراد من Excel'),
-        h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('xlsxBlank') }, 'تنزيل قالب Excel فارغ'),
+      h('p', { class: 'lead' }, 'استورد ملفًا (شيت «نظام الجدول المدرسي»، أو قالب المنصة، أو ملف مشروع) فتكتمل الخطوات وحدها، أو جرّب أولًا بمدرسة تجريبية. والقالب الفارغ في «ملف ▾ ← تصدير».'),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('in') }, 'استيراد ملف'),
         h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('demo') }, 'مدرسة تجريبية'))));
   });
   function breakSel(s, key) {

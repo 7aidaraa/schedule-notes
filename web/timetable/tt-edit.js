@@ -133,9 +133,9 @@
     return rows;
   }
   TU.parseFlat = parseFlat; TU.csvRows = csvRows;
-  async function importScreen() {
+  async function importScreen(given) {
     const inp = U.$('pickFlat') || (() => { const x = h('input', { type: 'file', id: 'pickFlat', accept: '.csv,.xlsx', class: 'hidden' }); document.body.append(x); return x; })();
-    inp.value = ''; const file = await new Promise((ok) => { inp.onchange = () => ok(inp.files[0] || null); inp.click(); }); if (!file) return;
+    inp.value = ''; const file = given || await new Promise((ok) => { inp.onchange = () => ok(inp.files[0] || null); inp.click(); }); if (!file) return;
     let res; try { res = parseFlat(await readRows(file)); } catch (e) { return U.toast('تعذّر: ' + (e.message || e)); }
     const lessons = res.cells.filter((x) => x.k === 'L').length; const need = Object.values(TTM.teacherLoads(M())).reduce((a, x) => a + x, 0);
     U.$('view').replaceChildren(U.card('استيراد جدول: ' + file.name,

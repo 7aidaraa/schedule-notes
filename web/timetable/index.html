@@ -20,14 +20,11 @@
     <button id="fileBtn" type="button" class="ghost">ملف ▾</button>
   </div>
   <div id="fileMenu" class="menu hidden">
+    <button type="button" data-file="in">استيراد ملف (JSON · Excel · CSV)</button>
+    <button type="button" data-file="out">تصدير…</button>
+    <button type="button" data-file="schools">المدارس وسجلاتها</button>
     <button type="button" data-file="new">مدرسة جديدة فارغة</button>
     <button type="button" data-file="demo">مدرسة تجريبية للتجربة</button>
-    <button type="button" data-file="xlsxIn">استيراد من Excel (قالب المنصة أو ملف «نظام الجدول المدرسي»)</button>
-    <button type="button" data-file="flatIn">استيراد جدول جاهز (ورقة «تصدير_الجدول»: CSV أو Excel)</button>
-    <button type="button" data-file="xlsxOut">تنزيل البيانات Excel</button>
-    <button type="button" data-file="xlsxBlank">تنزيل قالب Excel فارغ</button>
-    <button type="button" data-file="jsonOut">تنزيل ملف المشروع (نسخة كاملة)</button>
-    <button type="button" data-file="jsonIn">فتح ملف مشروع</button>
     <hr>
     <a href="../" class="menuLink">الصفحة الأولى (نموذج المعلمين)</a>
     <a href="../legacy.html" class="menuLink">اللوحة السابقة</a>
@@ -39,8 +36,7 @@
 </div>
 <div id="scrim"></div>
 <div id="toast" class="toast hidden"></div>
-<input type="file" id="pickXlsx" accept=".xlsx" class="hidden">
-<input type="file" id="pickJson" accept=".json,application/json" class="hidden">
+<input type="file" id="pickAny" accept=".json,.xlsx,.csv,application/json,text/csv" class="hidden">
 <div id="printArea"></div>
 <script src="tt-vocab.js"></script>
 <script src="tt-model.js"></script>
@@ -52,6 +48,8 @@
 <script src="tt-view.js"></script>
 <script src="tt-out.js"></script>
 <script src="tt-archive.js"></script>
+<script src="tt-schools.js"></script>
+<script src="tt-io.js"></script>
 <script src="tt-notes.js"></script>
 <script src="tt-wizard.js"></script>
 <script src="tt-app.js"></script>

@@ -57,15 +57,15 @@
     await save(wb, blank ? 'قالب_منصة_الجداول.xlsx' : 'بيانات_' + fileBase() + '_' + U.stamp() + '.xlsx');
     U.toast(blank ? 'نُزّل القالب ✓' : 'نُزّلت البيانات ✓');
   }
-  async function importXlsx(file) {
+  async function readSheets(file) {
     const ExcelJS = await lib(); const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await file.arrayBuffer());
     const sh = {};
     wb.eachSheet((ws) => { const rows = []; ws.eachRow({ includeEmpty: true }, (row, i) => { const v = []; row.eachCell({ includeEmpty: true }, (c, j) => { v[j - 1] = cellText(c); }); rows[i - 1] = Array.from(v, (x) => (x == null ? '' : x)); });
       sh[ws.name.trim()] = Array.from(rows, (r) => r || []); });
-    const { model, notes } = TTM.fromSheets(sh);
-    return { model, notes };
+    return sh;
   }
+  async function importXlsx(file) { return TTM.fromSheets(await readSheets(file)); }
   function cellText(c) {
     const v = c.value; if (v == null) return '';
     if (typeof v === 'object') { if (v.richText) return v.richText.map((x) => x.text).join(''); if ('result' in v) return v.result == null ? '' : String(v.result); if (v.text) return String(v.text); if (v instanceof Date) return v.toISOString().slice(11, 16); return ''; }
@@ -142,7 +142,7 @@
     setTimeout(() => window.print(), 50);
   }
   TU.printPages = printPages;
-  TU.xlsx = { exportData, importXlsx, exportOutputs, lib, cellText };
+  TU.xlsx = { exportData, importXlsx, readSheets, exportOutputs, exportCsv, lib, cellText };
 
   TU.views = TU.views || {};
   TU.views.out = (v) => {
@@ -154,12 +154,8 @@
         h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => printPages('teacher', f.t) }, 'جداول المعلمين'), U.select(f, 't', m.teachers.map((t) => [t.id, t.short]), { blank: 'كل المعلمين' })),
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => printPages('mt') }, 'الشامل للمعلمين'), h('button', { type: 'button', class: 'ghost', onclick: () => printPages('mc') }, 'الشامل للفصول'))));
       v.append(TU.edit.timingsCard());
-      v.append(U.card('التصدير', h('div', { class: 'row' },
-        h('button', { type: 'button', onclick: () => exportOutputs().catch((e) => U.toast(e.message)) }, 'Excel: كل الجداول'),
-        h('button', { type: 'button', class: 'ghost', onclick: exportCsv }, 'CSV: تصدير_الجدول')),
-        h('p', { class: 'desc' }, 'ملف Excel بأوراق الشيت: جدول المعلّمين، جدول الصفوف، جداول المعلّمين الفرديّة، حمل المعلمين، تصدير_الجدول، سجل التعديلات، تقرير الكسور.')));
     }
-    v.append(h('p', { class: 'desc' }, 'تنزيل البيانات وملف المشروع من «ملف ▾» في الأعلى.'));
+    v.append(h('p', { class: 'desc' }, 'ملف Excel للجداول وCSV وملف المشروع من مكان واحد:'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => TU.fileAction('out') }, 'تصدير…')));
   };
 
   // ---------- المعجم ----------
@@ -167,7 +163,7 @@
     v.append(U.card('كيف تعمل المنصة [صياغة كلود]', h('ol', {},
       ['اتبع الخطوات التسع في القائمة بالترتيب: كل خطوة تشرح ما تحتاجه، و«حفظ والتالي» يحفظ وينقلك، ويقول لك ما ينقص إن نقص شيء.', 'ما يحتاجه المتمرس في «خيارات متقدمة» داخل كل خطوة.',
         '«التوليد»: سريع للتجربة، وعميق للجدول النهائي. ثم «الجدول»: العرض والتبديل اليدوي (يقيس المحرك أثر كل تبديل)، والتقارير، والطباعة والتصدير.',
-        'الحفظ في هذا المتصفح بزر «حفظ» أو «حفظ والتالي»؛ ونزّل «ملف المشروع» من «ملف ▾» نسخةً احتياطية أو لنقلها إلى جهاز آخر.'].map((x) => h('li', {}, x)))));
+        'الحفظ في هذا المتصفح بزر «حفظ» أو «حفظ والتالي»؛ ووللنقل إلى جهاز آخر: «ملف ▾ ← تصدير» ثم «استيراد» هناك.'].map((x) => h('li', {}, x)))));
     const walk = (items, box) => { for (const x of items || []) { if (x.items) { const d = h('details', { class: 'fold' }, h('summary', {}, x.t || x.title || '')); box.append(d); walk(x.items, d); } else if (x.t) box.append(h('p', {}, h('b', {}, x.t + ': '), x.d || '', x.n ? h('span', { class: 'desc' }, ' — ' + x.n) : '')); } };
     const g = h('div'); walk(Array.isArray(TTV.glossary) ? TTV.glossary : TTV.glossary.items || [], g);
     v.append(U.card('معجم المحرك', h('p', { class: 'lead' }, 'المصطلحات كما في معجم المحرك نفسه.'), g));

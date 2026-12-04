@@ -62,13 +62,15 @@ srv.listen(0, async () => {
     ok('طباعة صفحة لكل معلم', await p.evaluate(() => document.querySelectorAll('#printArea .pg').length === TU.S.m.teachers.length));
     await p.click('#view .subs button:has-text("الطباعة")');
     const dl = async (label) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click(`#view button:has-text("${label}")`)]); const f = path.join(tmp, label.replace(/\W+/g, '') + Math.random().toString(36).slice(2)); await d.saveAs(f); return f; };
-    const xo = await dl('Excel: كل الجداول'); ok('Excel الجداول', fs.statSync(xo).size > 5000);
+    await p.click('#view button:has-text("تصدير…")');
+    const xo = await dl('الجداول (Excel)'); ok('Excel الجداول (من شاشة «تصدير»)', fs.statSync(xo).size > 5000);
+    await p.click('#view button:has-text("رجوع")');
     await p.click('button:has-text("+ أوقات خاصة")');
     ok('إضافة أوقات خاصة', await p.evaluate(() => TU.S.m.school.timings.length === 1));
-    const xd = await (async () => { await p.click('#fileBtn'); const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click('[data-file=xlsxOut]')]); const f = path.join(tmp, 'data' + Math.random().toString(36).slice(2) + '.xlsx'); await d.saveAs(f); return f; })();
+    const xd = await (async () => { await p.click('#fileBtn'); await p.click('[data-file=out]'); const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click('#view button:has-text("بيانات المدرسة (Excel)")')]); const f = path.join(tmp, 'data' + Math.random().toString(36).slice(2) + '.xlsx'); await d.saveAs(f); return f; })();
     const snap = () => p.evaluate(() => JSON.stringify({ tm: TU.S.m.school.timings.map((t) => t.name), s: TU.S.m.subjects, c: TU.S.m.classes, t: TU.S.m.teachers.map((t) => [t.name, t.short, t.dept, t.subject, t.category]), a: Object.keys(TU.S.m.assign).length, r: TU.S.m.rules, sc: TU.S.m.school }));
     const before = await snap();
-    await p.click('#fileBtn'); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-file=xlsxIn]')]); await fc.setFiles(xd);
+    await p.click('#fileBtn'); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-file=in]')]); await fc.setFiles(xd);
     await p.waitForSelector('text=مراجعة الاستيراد', { timeout: 60000 });
     await p.click('button:has-text("اعتماد")'); await p.click('button:has-text("تأكيد")');
     const after = await snap(); ok('ذهاب البيانات وعودتها في Excel', before === after, [before.slice(0, 200), after.slice(0, 200)]);
