@@ -51,7 +51,6 @@
     if (!ok.length) { job = null; U.S.lastBlocked = (res[0] && res[0].feas) || {}; U.render(); return; }
     const best = ok.sort((a, b) => a.total - b.total)[0];
     const mm = M();
-    if (mm.result && mm.result.cells) mm.history = [{ at: mm.result.at, total: mm.result.total, label: mm.result.label }].concat(mm.history || []).slice(0, 10);
     mm.result = { cells: best.cells, total: best.total, breaks: best.breaks, soft: best.soft, placed: best.placed, summary: best.summary, records: best.records, fairness: best.fairness, load: best.load,
       at: new Date().toISOString(), seed: best.seed, label: kind === 'deep' ? 'عميق ' + minutes + ' د' : 'سريع', candidates: ok.map((r) => r.total), meetingLabels: best.meetingLabels, base: best.total };
     mm.log = [];
@@ -101,8 +100,8 @@
       v.append(U.card('الجدول الحالي',
         h('div', {}, stat(r.total, 'الثمن (أقل = أفضل)'), stat(r.placed, 'حصة موضوعة'), stat(r.breaks, 'ثمن الكسور'), stat(r.soft, 'ثمن الجودة'), stat((m.log || []).length, 'تبديل يدوي')),
         h('p', { class: 'desc' }, 'وُلّد ' + new Date(r.at).toLocaleString('ar-KW-u-nu-latn') + ' · ' + r.label + (r.candidates && r.candidates.length > 1 ? ' · المحاولات: ' + r.candidates.join('، ') : '')),
-        (m.history || []).length ? h('details', { class: 'fold' }, h('summary', {}, 'توليدات سابقة'), h('ul', {}, m.history.map((x) => h('li', {}, new Date(x.at).toLocaleString('ar-KW-u-nu-latn') + ' · ' + x.label + ' · ' + x.total)))) : null,
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => U.go('tables') }, 'عرض الجداول'),
+        h('p', { class: 'desc' }, 'آخر ' + U.arch.LIMIT + ' جداول لهذه المدرسة في سجلها: «المدارس».'),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: () => U.go('tables') }, 'عرض الجداول'), h('button', { type: 'button', class: 'ghost', onclick: () => U.go('schools') }, 'السجل'),
           U.twoTap(h('button', { type: 'button', class: 'danger' }, 'حذف الجدول المولَّد'), 'تأكيد الحذف', () => { m.result = null; m.log = []; U.change(); U.render(); }))));
     }
   });

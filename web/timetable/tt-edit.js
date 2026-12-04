@@ -144,7 +144,6 @@
       h('div', { class: 'row' }, U.twoTap(h('button', { type: 'button', disabled: !lessons }, 'اعتماد (يحل محل الجدول الحالي)'), 'تأكيد', async () => {
         try {
           const e = await TU.engine.evaluate(res.cells); const m = M();
-          if (m.result && m.result.cells) m.history = [{ at: m.result.at, total: m.result.total, label: m.result.label }].concat(m.history || []).slice(0, 10);
           m.result = { cells: res.cells, at: new Date().toISOString(), label: 'مستورد: ' + file.name, seed: 0, candidates: [], meetingLabels: {}, base: e.total };
           setResult(res.cells, e); m.log = []; U.change(); U.S.tab = 'tables'; U.render(); U.toast('اعتُمد الجدول المستورد (احفظ)');
         } catch (err) { U.toast('تعذّر: ' + (err.message || err)); }
